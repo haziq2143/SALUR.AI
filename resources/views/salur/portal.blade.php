@@ -12,8 +12,23 @@
         body { overflow-x:hidden; }
         .landing-card { border:1px solid rgba(23,19,14,.08); box-shadow:0 28px 80px rgba(43,35,24,.13); }
         .blue-panel { background:#1557d6; }
-        .phone-shell { filter:drop-shadow(0 30px 28px rgba(23,19,14,.22)); }
-        .phone-shell { transform-origin:50% 70%; }
+        #hero-device { perspective:1200px; perspective-origin:50% 48%; }
+        .phone-shell {
+            left:50%;
+            top:52%;
+            width:230px;
+            transform-origin:50% 70%;
+            transform:translate3d(-50%,-50%,0) rotateX(var(--phone-x,3deg)) rotateY(var(--phone-y,-12deg)) rotateZ(var(--phone-z,2deg));
+            transform-style:preserve-3d;
+            filter:drop-shadow(24px 34px 24px rgba(23,19,14,.25));
+            will-change:transform;
+            transition:filter .35s ease;
+        }
+        .phone-shell > div { transform:translateZ(18px); transform-style:preserve-3d; }
+        .phone-shell .phone-screen { transform:translateZ(8px); }
+        .phone-shell.is-active { filter:drop-shadow(34px 44px 28px rgba(23,19,14,.30)); }
+        @keyframes phone-float { 0%,100% { margin-top:0 } 50% { margin-top:-10px } }
+        .phone-shell { animation:phone-float 4.8s ease-in-out infinite; }
         .scene-progress { transform-origin:left center; }
         .reveal { opacity:0; transform:translateY(28px); transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1); }
         .reveal.is-visible { opacity:1; transform:none; }
@@ -60,9 +75,9 @@
             <div id="hero-device" class="relative min-h-[520px] overflow-hidden bg-[#dfe2df]">
                 <div class="absolute inset-0 bg-[radial-gradient(circle_at_55%_38%,#ffffff_0%,#eef1ef_45%,#d7dcda_100%)]"></div>
                 <div class="absolute left-[10%] top-[13%] h-20 w-20 rounded-full border border-[#1557d6]/30"></div>
-                <div class="phone-shell absolute left-1/2 top-[52%] w-[230px] -translate-x-1/2 -translate-y-1/2 rotate-[2deg] md:w-[250px] lg:w-[280px]">
+                <div class="phone-shell absolute md:w-[250px] lg:w-[280px]">
                     <div class="rounded-[38px] border-[7px] border-[#17130e] bg-white p-2 shadow-2xl">
-                        <div class="relative h-[500px] overflow-hidden rounded-[30px] bg-[#f4f7f6]">
+                        <div class="phone-screen relative h-[500px] overflow-hidden rounded-[30px] bg-[#f4f7f6]">
                             <div class="mx-auto mt-2 h-5 w-24 rounded-full bg-[#17130e]"></div>
                             <div class="px-5 pt-5">
                                 <p class="text-[9px] font-bold uppercase tracking-[0.18em] text-[#1557d6]">Peta kebutuhan</p>
@@ -181,7 +196,39 @@
         }
     };
 
-    const setHero = () => {};
+    let pointerX = 0;
+    let pointerY = 0;
+    let scrollTilt = 0;
+
+    const setHero = () => {
+        if (!phone || reduceMotion) return;
+        const rect = heroDevice.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, 1 - rect.top / window.innerHeight));
+        scrollTilt = (progress - 0.5) * 5;
+        phone.style.setProperty('--phone-x', `${3 + pointerY * 7 + scrollTilt * 0.35}deg`);
+        phone.style.setProperty('--phone-y', `${-12 + pointerX * 10}deg`);
+        phone.style.setProperty('--phone-z', `${2 - pointerX * 2}deg`);
+    };
+
+    heroDevice?.addEventListener('pointermove', (event) => {
+        if (reduceMotion) return;
+        const rect = heroDevice.getBoundingClientRect();
+        pointerX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+        pointerY = -(((event.clientY - rect.top) / rect.height - 0.5) * 2);
+        phone?.classList.add('is-active');
+        setHero();
+    });
+
+    heroDevice?.addEventListener('pointerleave', () => {
+        pointerX = 0;
+        pointerY = 0;
+        phone?.classList.remove('is-active');
+        setHero();
+    });
+
+    if (reduceMotion) {
+        phone?.style.setProperty('animation', 'none');
+    }
 
     let ticking = false;
     const onScroll = () => {
