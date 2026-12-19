@@ -48,6 +48,13 @@ body { overflow-x:hidden; }
     box-shadow:0 55px 120px rgba(0,0,0,.48); transform:perspective(900px) rotateY(var(--turn,-8deg)) rotateX(var(--tilt,2deg));
     transition:transform .15s linear;
 }
+.story-3d-stage { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.story-road-asset { position:absolute; width:150%; max-width:none; left:-25%; bottom:2%; opacity:.72; filter:drop-shadow(0 24px 24px rgba(0,0,0,.45)); }
+.story-truck-asset { position:absolute; width:min(520px,70%); right:-8%; bottom:15%; filter:drop-shadow(20px 28px 18px rgba(0,0,0,.55)); transform:perspective(900px) rotateY(-8deg); }
+.story-wheel { position:absolute; width:58px;height:58px; z-index:3; filter:drop-shadow(8px 12px 8px rgba(0,0,0,.45)); animation:wheelSpin 1.8s linear infinite; }
+.story-wheel.front { right:11%; bottom:19.2%; }.story-wheel.rear { right:39%; bottom:19.2%; }
+@keyframes wheelSpin { to{transform:rotate(360deg)} }
+.story-phone-overlay { position:absolute; z-index:8; right:8%; top:8%; transform:perspective(900px) rotateY(-5deg) rotateX(2deg); box-shadow:0 55px 120px rgba(0,0,0,.50); }
 .blue-chapter { background:#1557d6; color:#fff; }
 .ticker-track { width:max-content; animation:ticker 24s linear infinite; }
 @keyframes ticker { to{transform:translateX(-50%)} }
@@ -151,13 +158,21 @@ body { overflow-x:hidden; }
                     <h2 id="story-title" class="mt-5 text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-6xl">Temukan kebutuhan.</h2>
                     <p id="story-copy" class="mt-6 max-w-md text-base leading-relaxed text-white/65">Satu tampilan menghubungkan kebutuhan posko, stok tersedia, dan opsi tindak lanjut.</p>
                 </div>
-                <div class="story-device relative mx-auto overflow-hidden p-5" id="story-device">
-                    <div class="mx-auto h-5 w-24 rounded-full bg-[#17130e]"></div>
-                    <p class="mt-6 text-[10px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Jaringan posko</p>
-                    <h3 class="mt-2 text-3xl font-bold">Tindak lanjut hari ini</h3>
-                    <div class="mt-8 space-y-3">
-                        <div class="rounded-[18px] bg-[#1557d6] p-4 text-white"><p class="text-[10px] opacity-70">Prioritas</p><p class="mt-1 font-bold">Posko Sukamaju</p></div>
-                        <div class="grid grid-cols-2 gap-3"><div class="rounded-[18px] bg-white p-4 shadow-sm"><p class="text-[10px] text-[#686158]">Redistribusi</p><p class="mt-1 font-bold">Rp0</p></div><div class="rounded-[18px] bg-white p-4 shadow-sm"><p class="text-[10px] text-[#686158]">Status</p><p class="mt-1 font-bold text-[#c2410c]">Tinjau</p></div></div>
+                <div class="relative h-full min-h-[560px]" id="story-device">
+                    <div class="story-3d-stage">
+                        <img class="story-road-asset" src="{{ asset('3d/road.svg') }}" alt="">
+                        <img class="story-truck-asset" src="{{ asset('3d/truck.svg') }}" alt="Truk bantuan SALUR.AI">
+                        <img class="story-wheel rear" src="{{ asset('3d/wheel.svg') }}" alt="">
+                        <img class="story-wheel front" src="{{ asset('3d/wheel.svg') }}" alt="">
+                    </div>
+                    <div class="story-phone-overlay story-device overflow-hidden p-5">
+                        <div class="mx-auto h-5 w-24 rounded-full bg-[#17130e]"></div>
+                        <p class="mt-6 text-[10px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Jaringan posko</p>
+                        <h3 class="mt-2 text-3xl font-bold">Tindak lanjut hari ini</h3>
+                        <div class="mt-8 space-y-3">
+                            <div class="rounded-[18px] bg-[#1557d6] p-4 text-white"><p class="text-[10px] opacity-70">Prioritas</p><p class="mt-1 font-bold">Posko Sukamaju</p></div>
+                            <div class="grid grid-cols-2 gap-3"><div class="rounded-[18px] bg-white p-4 shadow-sm"><p class="text-[10px] text-[#686158]">Redistribusi</p><p class="mt-1 font-bold">Rp0</p></div><div class="rounded-[18px] bg-white p-4 shadow-sm"><p class="text-[10px] text-[#686158]">Status</p><p class="mt-1 font-bold text-[#c2410c]">Tinjau</p></div></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -181,12 +196,16 @@ body { overflow-x:hidden; }
 
     <section id="jejak" class="bg-[#f7f4ed] px-5 py-28 sm:px-8 lg:px-12 lg:py-40">
         <div class="mx-auto max-w-[1180px]">
-            <div class="reveal grid gap-12 md:grid-cols-[38%_62%] items-start">
-                <div class="md:sticky md:top-24"><p class="text-xs font-bold uppercase tracking-[.22em] text-[#1557d6]">Jejak keputusan</p><h2 class="mt-5 text-5xl font-bold leading-[.92] tracking-[-.04em]">Setiap langkah punya konteks.</h2></div>
-                <div class="space-y-5">
-                    @foreach ([['01','Kebutuhan terdeteksi','Stok dibanding target dan status posko dipetakan.'],['02','Opsi disusun','Redistribusi dicari sebelum belanja tunai.'],['03','AI menjelaskan','Ringkasan dibuat dari angka tervalidasi.'],['04','Koordinator menyetujui','Manusia tetap menjadi gerbang eksekusi.']] as $step)
-                    <article class="reveal rounded-[26px] border border-[#ddd8ce] bg-white p-8 sm:p-10"><p class="text-xs font-bold text-[#1557d6]">{{ $step[0] }}</p><h3 class="mt-4 text-3xl font-bold">{{ $step[1] }}</h3><p class="mt-4 max-w-lg text-sm leading-relaxed text-[#686158]">{{ $step[2] }}</p></article>
-                    @endforeach
+            <div class="reveal relative overflow-hidden rounded-[34px] bg-[#17130e] px-7 py-16 text-white sm:px-12 sm:py-20 lg:px-16">
+                <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/15"></div>
+                <div class="absolute -right-8 top-10 h-48 w-48 rounded-full border border-[#f4c95d]/30"></div>
+                <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Jejak keputusan</p>
+                <div class="relative mt-10 grid gap-10 md:grid-cols-[58%_42%] items-end">
+                    <h2 class="text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-7xl">Setiap bantuan punya alasan untuk bergerak.</h2>
+                    <div>
+                        <p class="text-lg leading-relaxed text-white/70">Dari kebutuhan terverifikasi sampai persetujuan manusia—semua konteks tetap terlihat dalam satu jejak yang transparan.</p>
+                        <a href="{{ route('laporan') }}" class="mt-8 inline-flex rounded-full bg-[#1557d6] px-6 py-3.5 text-sm font-bold text-white">Lihat laporan transparansi</a>
+                    </div>
                 </div>
             </div>
         </div>
