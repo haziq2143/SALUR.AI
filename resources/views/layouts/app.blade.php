@@ -61,8 +61,9 @@
         $currentNav = $activeNav ?? '';
     @endphp
 
-    <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
+    <div class="flex-1 flex {{ ($activeNav ?? '') === 'portal' ? 'w-full' : 'max-w-[1440px] w-full mx-auto' }}">
         {{-- Desktop Sidebar --}}
+        @if (($activeNav ?? '') !== 'portal')
         <aside class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 bg-white border-r border-[#E2E7E5]">
             <div class="px-5 py-5 border-b border-[#E2E7E5]">
                 <a href="{{ route('portal') }}" class="flex items-center gap-2.5">
@@ -134,10 +135,12 @@
                 </div>
             @endif
         </aside>
+        @endif
 
         {{-- Main column --}}
         <div class="flex-1 flex flex-col min-w-0">
             {{-- Mobile Header --}}
+            @if (($activeNav ?? '') !== 'portal')
             <header class="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center justify-between">
                 <a href="{{ route('portal') }}" class="flex items-center gap-2">
                     <span class="w-8 h-8 rounded-[6px] bg-[#0F4C45] text-white flex items-center justify-center shrink-0">
@@ -154,8 +157,10 @@
                     <x-icon name="menu" class="w-5 h-5" />
                 </button>
             </header>
+            @endif
 
             {{-- Desktop compact header --}}
+            @if (($activeNav ?? '') !== 'portal')
             <header class="hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-[#E2E7E5]">
                 <div class="min-w-0">
                     <p class="text-xs font-medium text-[#5F6E69] truncate">{{ $campaign->title ?? 'Kampanye Simulasi' }}</p>
@@ -165,18 +170,22 @@
                     @yield('header_actions')
                 </div>
             </header>
+            @endif
 
             {{-- Page content --}}
-            <main id="main-content" class="flex-1 px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-8 min-w-0">
+            <main id="main-content" class="flex-1 {{ ($activeNav ?? '') === 'portal' ? '' : 'px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-8' }} min-w-0">
+                @if (($activeNav ?? '') !== 'portal')
                 <div class="lg:hidden mb-4">
                     <p class="text-xs font-medium text-[#5F6E69]">{{ $campaign->title ?? 'Kampanye Simulasi' }}</p>
                     <h1 class="text-lg font-bold tracking-tight text-[#111816]">@yield('page_title', 'SALUR.AI')</h1>
                     <div class="mt-2 flex flex-wrap gap-2">@yield('header_actions')</div>
                 </div>
+                @endif
 
                 @yield('content')
             </main>
 
+            @if (($activeNav ?? '') !== 'portal')
             <footer class="border-t border-[#E2E7E5] bg-white px-4 sm:px-8 py-4 pb-24 lg:pb-4 text-xs text-[#5F6E69]">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p>SALUR.AI (PADECO 2026, Tema 01: Produktivitas &amp; Bisnis Sosial). Seluruh angka dan laporan di sesi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.</p>
@@ -187,10 +196,12 @@
                     </div>
                 </div>
             </footer>
+            @endif
         </div>
     </div>
 
     {{-- Mobile Bottom Navigation (44px+ targets) --}}
+    @if (($activeNav ?? '') !== 'portal')
     <nav aria-label="Navigasi bawah seluler" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E7E5] px-1 py-1 grid grid-cols-4">
         @php
             $mobileQuick = [
@@ -209,6 +220,7 @@
             </a>
         @endforeach
     </nav>
+    @endif
 
     {{-- Mobile Full Drawer --}}
     <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/40"></div>

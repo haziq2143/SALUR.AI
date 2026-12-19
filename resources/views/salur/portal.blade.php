@@ -3,155 +3,196 @@
 @section('title', 'Portal Donatur')
 @section('page_title', 'Portal Panduan Donatur')
 
-@section('header_actions')
-    <a href="{{ route('peta') }}" class="btn-secondary">
-        <x-icon name="map-pin" class="w-4 h-4" />
-        <span>Buka Peta Posko</span>
-    </a>
-    <a href="{{ route('laporan') }}" class="btn-primary">
-        <x-icon name="lock" class="w-4 h-4" />
-        <span>Lihat Laporan Publik</span>
-    </a>
-@endsection
+@push('head')
+    <style>
+        html { scroll-behavior: smooth; }
+        .landing-shell { position:relative; background:#f7f4ed; color:#17130e; overflow:clip; }
+        .landing-nav { position:absolute; inset:0 0 auto 0; z-index:20; height:88px; }
+        .landing-card { border:1px solid rgba(23,19,14,.08); box-shadow:0 28px 80px rgba(43,35,24,.13); }
+        .blue-panel { background:#1557d6; }
+        .phone-shell { filter:drop-shadow(0 30px 28px rgba(23,19,14,.22)); }
+        .phone-shell { transform-origin:50% 70%; }
+        .scene-progress { transform-origin:left center; }
+        .reveal { opacity:0; transform:translateY(28px); transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1); }
+        .reveal.is-visible { opacity:1; transform:none; }
+        .landing-grain { background-image:radial-gradient(rgba(23,19,14,.08) .55px, transparent .55px); background-size:7px 7px; }
+        @media (prefers-reduced-motion:reduce) { html{scroll-behavior:auto} .reveal{opacity:1;transform:none;transition:none} }
+    </style>
+@endpush
 
 @section('content')
-    {{-- Asymmetric editorial summary strip (no generic marketing hero) --}}
-    <section class="surface-card p-5 sm:p-6 mb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        <div class="lg:col-span-8 space-y-2.5">
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#ECF6F4] border border-[#1B7A6E]/30 text-[#0F4C45] text-xs font-semibold">
-                    <x-icon name="shield-check" class="w-3.5 h-3.5" />
-                    <span>Panduan Anti-Salah Sasaran</span>
-                </span>
-                <span class="text-xs text-[#5F6E69] font-medium">{{ $campaign->location }}</span>
-            </div>
-            <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#111816]">
-                Prioritaskan barang yang benar-benar kurang di posko, hindari penumpukan surplus.
-            </h2>
-            <p class="text-sm text-[#46544F] max-w-2xl leading-relaxed">
-                Halaman ini menampilkan ringkasan stok tersedia yang sudah diverifikasi fisik oleh relawan (data pribadi donatur dan rincian kelompok rentan disembunyikan dari publik).
-                Seluruh angka merupakan data simulasi demo PADECO 2026.
-            </p>
-            <div class="pt-1 flex flex-wrap gap-2.5">
-                <a href="{{ route('peta') }}" class="btn-primary">
-                    <x-icon name="map-pin" class="w-4 h-4" />
-                    <span>Cek Kondisi Tiap Posko</span>
-                </a>
-                <a href="{{ route('laporan') }}" class="btn-secondary">
-                    <x-icon name="file-text" class="w-4 h-4" />
-                    <span>Transparansi Kas &amp; Snapshot</span>
-                </a>
-            </div>
+<div class="landing-shell">
+    <nav class="landing-nav px-5 sm:px-8 lg:px-12 flex items-center justify-between">
+        <a href="{{ route('portal') }}" class="flex items-center gap-3 text-[#17130e]">
+            <span class="grid h-10 w-10 place-items-center rounded-full bg-[#17130e] text-sm font-bold text-white">S</span>
+            <span class="text-lg font-bold tracking-tight">SALUR.AI</span>
+        </a>
+        <div class="hidden md:flex items-center gap-7 text-sm font-semibold">
+            <a href="#cerita" class="hover:text-[#1557d6]">Cerita</a>
+            <a href="#cara" class="hover:text-[#1557d6]">Cara kerja</a>
+            <a href="{{ route('peta') }}" class="hover:text-[#1557d6]">Peta posko</a>
         </div>
-        <div class="lg:col-span-4 bg-[#F7F8F7] border border-[#E2E7E5] rounded-[10px] p-4 space-y-3">
-            <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-[#5F6E69]">Posko Terdaftar</span>
-                <span class="font-bold text-[#111816] tabular-nums">{{ count($poskos) }} Posko</span>
+        <a href="{{ route('peta') }}" class="rounded-full bg-[#17130e] px-5 py-2.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5">Lihat posko</a>
+    </nav>
+
+    <section class="relative min-h-[760px] lg:min-h-screen flex items-center px-5 sm:px-8 lg:px-12 pt-28 pb-14">
+        <div class="absolute inset-0 landing-grain opacity-30 pointer-events-none"></div>
+        <div class="landing-card relative mx-auto grid w-full max-w-[1180px] overflow-hidden rounded-[28px] bg-[#fffdf7] lg:grid-cols-[52%_48%]">
+            <div class="relative z-10 flex min-h-[500px] flex-col justify-center px-7 py-12 sm:px-12 lg:px-16">
+                <p class="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#1557d6]">
+                    <span class="h-px w-8 bg-[#1557d6]"></span> Koordinasi bantuan yang tepat
+                </p>
+                <h1 class="max-w-[650px] text-[44px] font-bold leading-[0.94] tracking-[-0.045em] sm:text-[64px] lg:text-[76px]">
+                    Bantuan Tepat.<br>
+                    <span class="italic font-medium">Tanpa Salah Sasaran.</span>
+                </h1>
+                <p class="mt-7 max-w-[490px] text-base leading-relaxed text-[#686158]">
+                    Lihat kebutuhan posko, hindari penumpukan bantuan, dan bantu koordinasi logistik dengan data yang transparan.
+                </p>
+                <div class="mt-8 flex flex-wrap gap-3">
+                    <a href="{{ route('peta') }}" class="rounded-full bg-[#17130e] px-6 py-3.5 text-sm font-bold text-white transition-transform hover:-translate-y-1">Cek kebutuhan posko</a>
+                    <a href="#cerita" class="rounded-full border border-[#cfc8bc] px-6 py-3.5 text-sm font-bold text-[#17130e]">Pelajari alurnya</a>
+                </div>
             </div>
-            <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-[#5F6E69]">Item Defisit / Kurang</span>
-                <span class="font-bold text-[#B91C1C] tabular-nums">{{ count($needs) }} Jenis</span>
+
+            <div id="hero-device" class="relative min-h-[520px] overflow-hidden bg-[#dfe2df]">
+                <div class="absolute inset-0 bg-[radial-gradient(circle_at_55%_38%,#ffffff_0%,#eef1ef_45%,#d7dcda_100%)]"></div>
+                <div class="absolute left-[10%] top-[13%] h-20 w-20 rounded-full border border-[#1557d6]/30"></div>
+                <div class="phone-shell absolute left-1/2 top-1/2 w-[250px] -translate-x-1/2 -translate-y-[48%] rotate-[2deg] sm:w-[280px]">
+                    <div class="rounded-[38px] border-[7px] border-[#17130e] bg-white p-2 shadow-2xl">
+                        <div class="relative h-[500px] overflow-hidden rounded-[30px] bg-[#f4f7f6]">
+                            <div class="mx-auto mt-2 h-5 w-24 rounded-full bg-[#17130e]"></div>
+                            <div class="px-5 pt-5">
+                                <p class="text-[9px] font-bold uppercase tracking-[0.18em] text-[#1557d6]">Peta kebutuhan</p>
+                                <p class="mt-1 text-lg font-bold leading-tight">Posko yang butuh bantuan</p>
+                            </div>
+                            <div class="mx-4 mt-4 rounded-[18px] bg-[#1557d6] p-4 text-white">
+                                <p class="text-[10px] opacity-70">Posko prioritas</p>
+                                <p class="mt-1 text-sm font-bold">Posko Sukamaju</p>
+                                <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/30"><div class="h-full w-[28%] rounded-full bg-[#f4c95d]"></div></div>
+                            </div>
+                            <div class="mt-4 grid grid-cols-2 gap-2 px-4">
+                                <div class="rounded-[16px] bg-white p-3 shadow-sm"><p class="text-[9px] text-[#686158]">Obat Dasar</p><p class="mt-1 text-sm font-bold text-[#c2410c]">Defisit</p></div>
+                                <div class="rounded-[16px] bg-white p-3 shadow-sm"><p class="text-[9px] text-[#686158]">Selimut</p><p class="mt-1 text-sm font-bold text-[#1557d6]">Surplus</p></div>
+                            </div>
+                            <div class="absolute bottom-0 inset-x-0 h-28 rounded-t-[28px] bg-[#0f4c45] p-4 text-white">
+                                <p class="text-[9px] opacity-70">Rekomendasi</p>
+                                <p class="mt-1 text-sm font-bold">Distribusikan lewat rute terdekat</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-[#5F6E69]">Item Surplus (Tunda Kirim)</span>
-                <span class="font-bold text-[#1D4ED8] tabular-nums">{{ count($surpluses) }} Jenis</span>
-            </div>
-            <div class="pt-2 border-t border-[#E2E7E5] flex items-center justify-between text-xs">
-                <span class="font-medium text-[#5F6E69]">Snapshot Publik Aktif</span>
-                @if ($published)
-                    <span class="font-semibold text-[#047857]">Versi {{ $published->version_no }}</span>
-                @else
-                    <span class="font-medium text-[#5F6E69]">Belum dipublikasikan</span>
-                @endif
+
+            <div class="blue-panel col-span-full grid grid-cols-2 divide-x divide-white/25 text-white md:grid-cols-4">
+                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">{{ count($poskos) }}</p><p class="mt-1 text-[11px] opacity-75">Posko terdaftar</p></div>
+                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">{{ count($needs) }}</p><p class="mt-1 text-[11px] opacity-75">Jenis kebutuhan</p></div>
+                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">{{ count($surpluses) }}</p><p class="mt-1 text-[11px] opacity-75">Surplus terdeteksi</p></div>
+                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">AI</p><p class="mt-1 text-[11px] opacity-75">Bantuan keputusan</p></div>
             </div>
         </div>
     </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {{-- Priority Needs (including DONOR_REDIRECT from orchestrator) --}}
-        <section class="lg:col-span-7 surface-card overflow-hidden">
-            <div class="px-5 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
+    <section id="cerita" class="relative h-[240vh] bg-[#17130e] text-white">
+        <div class="sticky top-0 h-screen overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-1 bg-white/10"><div id="story-progress" class="scene-progress h-full w-full scale-x-0 bg-[#f4c95d]"></div></div>
+            <div class="mx-auto flex h-full max-w-[1180px] items-center px-5 sm:px-8 lg:px-12">
+                <div class="grid w-full gap-10 lg:grid-cols-[42%_58%] items-center">
+                    <div class="relative z-10">
+                        <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#f4c95d]">Satu alur, keputusan jelas</p>
+                        <h2 id="story-title" class="mt-5 text-5xl font-bold leading-[0.95] tracking-[-0.04em] sm:text-6xl">Tahu mana yang kurang.</h2>
+                        <p id="story-copy" class="mt-6 max-w-md text-base leading-relaxed text-white/65">Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.</p>
+                    </div>
+                    <div class="relative h-[430px] sm:h-[560px]">
+                        <div id="story-orbit" class="absolute inset-0 rounded-full border border-white/10"></div>
+                        <div id="story-map" class="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1557d6] shadow-[0_35px_100px_rgba(21,87,214,.45)] sm:h-[480px] sm:w-[480px]">
+                            <div class="absolute left-[18%] top-[24%] h-5 w-5 rounded-full bg-[#f4c95d] shadow-[0_0_0_10px_rgba(244,201,93,.18)]"></div>
+                            <div class="absolute right-[20%] top-[42%] h-5 w-5 rounded-full bg-white shadow-[0_0_0_10px_rgba(255,255,255,.15)]"></div>
+                            <div class="absolute bottom-[20%] left-[42%] h-5 w-5 rounded-full bg-[#75d7c8] shadow-[0_0_0_10px_rgba(117,215,200,.15)]"></div>
+                            <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M25 29 C45 18 63 48 78 45" stroke="white" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 2"/><path d="M78 45 C62 72 46 72 47 78" stroke="white" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 2"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="cara" class="bg-[#fffdf7] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
+        <div class="mx-auto max-w-[1180px]">
+            <div class="reveal grid gap-10 lg:grid-cols-[38%_62%]">
                 <div>
-                    <h3 class="text-base font-bold text-[#111816]">Kebutuhan Mendesak Saat Ini</h3>
-                    <p class="text-xs text-[#5F6E69]">Diurutkan berdasarkan rasio pemenuhan terendah (stok layak bebas reservasi dibanding target).</p>
+                    <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#1557d6]">Cara kerja</p>
+                    <h2 class="mt-4 text-5xl font-bold leading-[.95] tracking-[-0.04em]">Bantuan bergerak dengan alasan.</h2>
                 </div>
-                <span class="text-xs font-semibold text-[#B91C1C] tabular-nums">{{ count($needs) }} item</span>
-            </div>
-
-            @if (count($needs) === 0)
-                <div class="p-8 text-center text-sm text-[#5F6E69]">
-                    <x-icon name="check-circle" class="w-6 h-6 mx-auto mb-2 text-[#047857]" />
-                    <p class="font-semibold text-[#111816]">Tidak ada item berstatus defisit saat ini.</p>
-                    <p class="text-xs mt-1">Semua target posko yang sudah ditentukan telah terpenuhi oleh stok tersedia.</p>
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <article class="rounded-[22px] border border-[#ddd8ce] p-6"><span class="text-5xl font-bold text-[#1557d6]/15">01</span><h3 class="mt-10 text-lg font-bold">Catat & verifikasi</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Relawan mencatat bantuan dan memeriksa kondisi fisik barang.</p></article>
+                    <article class="rounded-[22px] border border-[#ddd8ce] p-6"><span class="text-5xl font-bold text-[#1557d6]/15">02</span><h3 class="mt-10 text-lg font-bold">Cari redistribusi</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Surplus posko dicari lebih dulu sebelum belanja tunai.</p></article>
+                    <article class="rounded-[22px] border border-[#ddd8c1] p-6"><span class="text-5xl font-bold text-[#1557d6]/15">03</span><h3 class="mt-10 text-lg font-bold">Setujui bersama</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Koordinator meninjau dan menyetujui sebelum eksekusi.</p></article>
                 </div>
-            @else
-                <ul class="divide-y divide-[#E2E7E5]">
-                    @foreach ($needs as $n)
-                        <li class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="min-w-0 space-y-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-semibold text-sm text-[#111816]">{{ $n['item_name'] }}</span>
-                                    <x-status-badge :status="$n['status']" />
-                                    @if ($n['donor_redirect_qty'] > 0)
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#FFF4ED] border border-[#FDBA74] text-[#9A3412] text-[11px] font-semibold">
-                                            Prioritas Donatur
-                                        </span>
-                                    @endif
-                                </div>
-                                <p class="text-xs text-[#5F6E69]">
-                                    Posko: <strong class="text-[#46544F]">{{ $n['posko_name'] }}</strong>
-                                    <span class="mx-1.5" aria-hidden="true">|</span>
-                                    Tersedia <span class="tabular-nums font-medium">{{ $n['stok_tersedia'] }}</span> dari target <span class="tabular-nums font-medium">{{ $n['target_qty'] }}</span> {{ $n['base_unit'] }}
-                                </p>
-                            </div>
-                            <div class="shrink-0 sm:text-right">
-                                <p class="text-xs text-[#5F6E69]">Kekurangan</p>
-                                <p class="text-base font-bold text-[#B91C1C] tabular-nums">{{ $n['gap'] }} {{ $n['base_unit'] }}</p>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-        </section>
-
-        {{-- Anti-waste Surplus Warning --}}
-        <section class="lg:col-span-5 space-y-5">
-            <div class="surface-card overflow-hidden">
-                <div class="px-5 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
-                    <div>
-                        <h3 class="text-base font-bold text-[#111816]">Barang Surplus (Hindari Penumpukan)</h3>
-                        <p class="text-xs text-[#5F6E69]">Stok sudah mencapai minimal 120% target di posko terkait.</p>
-                    </div>
-                </div>
-
-                @if (count($surpluses) === 0)
-                    <div class="p-6 text-center text-xs text-[#5F6E69]">
-                        Belum ada item yang berada di atas ambang surplus 120%.
-                    </div>
-                @else
-                    <ul class="divide-y divide-[#E2E7E5]">
-                        @foreach ($surpluses as $s)
-                            <li class="px-5 py-3.5 flex items-center justify-between gap-3">
-                                <div class="min-w-0">
-                                    <p class="font-semibold text-sm text-[#111816] truncate">{{ $s['item_name'] }}</p>
-                                    <p class="text-xs text-[#5F6E69]">{{ $s['posko_name'] }} (tersedia {{ $s['stok_tersedia'] }} / target {{ $s['target_qty'] }} {{ $s['base_unit'] }})</p>
-                                </div>
-                                <x-status-badge status="Surplus" :label="'+' . $s['max_transferable'] . ' ' . $s['base_unit']" />
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
             </div>
-
-            <div class="surface-card p-5 space-y-2.5">
-                <h3 class="text-sm font-bold text-[#111816]">Cara Kerja Koordinasi SALUR.AI</h3>
-                <ol class="text-xs text-[#46544F] space-y-2 list-decimal list-inside leading-relaxed">
-                    <li>Relawan mencatat barang masuk dan melakukan cek fisik di posko.</li>
-                    <li>Mesin alokasi memeriksa surplus posko lain lebih dulu (hemat kas, Rp 0) sebelum menyarankan belanja tunai.</li>
-                    <li>Koordinator meninjau, menyetujui, dan mengeksekusi setiap alokasi (Human-in-the-Loop).</li>
-                    <li>Laporan publik hanya menampilkan snapshot kumulatif yang disetujui koordinator beserta hash SHA-256.</li>
-                </ol>
+            <div class="reveal mt-20 flex flex-col items-start justify-between gap-6 rounded-[26px] bg-[#1557d6] px-7 py-9 text-white sm:flex-row sm:items-center sm:px-10">
+                <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-white/65">Mulai dari situasi lapangan</p><h2 class="mt-2 text-3xl font-bold">Lihat kebutuhan posko sekarang.</h2></div>
+                <a href="{{ route('peta') }}" class="shrink-0 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-[#1557d6]">Buka peta posko</a>
             </div>
-        </section>
-    </div>
+        </div>
+    </section>
+</div>
+
+@push('scripts')
+<script>
+(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const story = document.getElementById('cerita');
+    const progress = document.getElementById('story-progress');
+    const map = document.getElementById('story-map');
+    const orbit = document.getElementById('story-orbit');
+    const title = document.getElementById('story-title');
+    const copy = document.getElementById('story-copy');
+    const heroDevice = document.getElementById('hero-device');
+    const phone = heroDevice?.querySelector('.phone-shell');
+
+    const setStory = () => {
+        if (!story || reduceMotion) return;
+        const rect = story.getBoundingClientRect();
+        const travel = story.offsetHeight - window.innerHeight;
+        const p = Math.max(0, Math.min(1, -rect.top / Math.max(travel, 1)));
+        progress.style.transform = `scaleX(${p})`;
+        map.style.transform = `translate(-50%, -50%) scale(${0.82 + p * 0.18}) rotate(${p * 8 - 4}deg)`;
+        orbit.style.transform = `scale(${1 - p * 0.12}) rotate(${-p * 14}deg)`;
+        if (p < .34) {
+            title.textContent = 'Tahu mana yang kurang.';
+            copy.textContent = 'Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.';
+        } else if (p < .67) {
+            title.textContent = 'Temukan bantuan terdekat.';
+            copy.textContent = 'Sistem memprioritaskan redistribusi dari posko yang memiliki surplus sebelum membebani kas.';
+        } else {
+            title.textContent = 'Eksekusi lewat persetujuan.';
+            copy.textContent = 'Koordinator meninjau rencana, lalu stok dan kas bergerak hanya setelah keputusan disetujui.';
+        }
+    };
+
+    const setHero = () => {
+        if (!heroDevice || reduceMotion) return;
+        const rect = heroDevice.getBoundingClientRect();
+        const p = Math.max(0, Math.min(1, 1 - rect.top / window.innerHeight));
+        phone.style.transform = `translate(-50%, -48%) rotate(${2 - p * 5}deg) scale(${1 + p * .05})`;
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => { setStory(); setHero(); ticking=false; });
+    };
+    window.addEventListener('scroll', onScroll, {passive:true});
+    window.addEventListener('resize', onScroll);
+    onScroll();
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => entry.target.classList.toggle('is-visible', entry.isIntersecting));
+    }, {threshold:.18});
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+})();
+</script>
+@endpush
 @endsection
