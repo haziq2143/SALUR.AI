@@ -3,250 +3,1092 @@
 @section('title', 'Portal Donatur')
 @section('page_title', 'Portal Panduan Donatur')
 
+@php
+    // Aggregate live posko counts per status
+    $pinCounts = [
+        'Defisit Kritis' => 0,
+        'Defisit' => 0,
+        'Aman' => 0,
+        'Surplus' => 0,
+        'Belum Ditentukan' => 0,
+    ];
+    $itemStats = [];
+    $topCriticalPosko = null;
+    $topCriticalCount = 0;
+
+    foreach ($poskos as $p) {
+        $status = $p['status'] ?? 'Belum Ditentukan';
+        if (array_key_exists($status, $pinCounts)) {
+            $pinCounts[$status]++;
+        } else {
+            $pinCounts['Belum Ditentukan']++;
+        }
+
+        $critInPosko = 0;
+        foreach ($p['items'] as $it) {
+            if (($it['status'] ?? '') === 'Defisit Kritis') {
+                $critInPosko++;
+            }
+            $name = $it['item_name'] ?? '';
+            if (!isset($itemStats[$name])) {
+                $itemStats[$name] = ['need' => 0, 'surplus' => 0, 'gap' => 0, 'unit' => $it['base_unit'] ?? 'unit'];
+            }
+            if (($it['gap'] ?? 0) > 0) {
+                $itemStats[$name]['need']++;
+                $itemStats[$name]['gap'] += (int) $it['gap'];
+            }
+            if (($it['status'] ?? '') === 'Surplus') {
+                $itemStats[$name]['surplus']++;
+            }
+        }
+        if ($critInPosko > $topCriticalCount || ($topCriticalPosko === null && $status === 'Defisit Kritis')) {
+            $topCriticalCount = $critInPosko;
+            $topCriticalPosko = $p['name'];
+        }
+    }
+
+    $topCriticalPosko = $topCriticalPosko ?? ($poskos[0]['name'] ?? 'Posko Sukamaju');
+
+    $supplyCatalog = [
+        ['key' => 'Beras', 'label' => 'Beras', 'sub' => 'Pangan pokok', 'img' => '3d/item-beras.svg', 'accent' => '#d97706', 'bg' => '#fffbeb'],
+        ['key' => 'Air Mineral', 'label' => 'Air Mineral', 'sub' => 'Hidrat darurat', 'img' => '3d/item-air-mineral.svg', 'accent' => '#0284c7', 'bg' => '#f0f9ff'],
+        ['key' => 'Popok Bayi M', 'label' => 'Popok Bayi', 'sub' => 'Balita & anak', 'img' => '3d/item-popok-bayi.svg', 'accent' => '#7c3aed', 'bg' => '#f5f3ff'],
+        ['key' => 'Obat Dasar', 'label' => 'Obat Dasar', 'sub' => 'P3K & medis', 'img' => '3d/item-obat-dasar.svg', 'accent' => '#dc2626', 'bg' => '#fef2f2'],
+        ['key' => 'Selimut', 'label' => 'Selimut', 'sub' => 'Hunian hangat', 'img' => '3d/item-selimut.svg', 'accent' => '#0f766e', 'bg' => '#f0fdfa'],
+        ['key' => 'Pakaian Dewasa', 'label' => 'Pakaian Dewasa', 'sub' => 'Sandang layak', 'img' => '3d/item-pakaian.svg', 'accent' => '#1557d6', 'bg' => '#eff6ff'],
+    ];
+
+    $pinLegend = [
+        ['status' => 'Defisit Kritis', 'label' => 'Defisit Kritis', 'desc' => 'Stok < 40% target, butuh aksi segera.', 'img' => '3d/pin-kritis.svg', 'tone' => '#dc2626', 'pill' => 'bg-red-50 text-red-700 border-red-200'],
+        ['status' => 'Defisit', 'label' => 'Defisit', 'desc' => 'Di bawah target, masih perlu tambahan.', 'img' => '3d/pin-defisit.svg', 'tone' => '#d97706', 'pill' => 'bg-amber-50 text-amber-800 border-amber-200'],
+        ['status' => 'Aman', 'label' => 'Aman', 'desc' => 'Target terpenuhi sesuai kebutuhan.', 'img' => '3d/pin-aman.svg', 'tone' => '#059669', 'pill' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+        ['status' => 'Surplus', 'label' => 'Surplus', 'desc' => 'Siap diredistribusikan ke posko lain.', 'img' => '3d/pin-surplus.svg', 'tone' => '#1557d6', 'pill' => 'bg-blue-50 text-blue-700 border-blue-200'],
+        ['status' => 'Belum Ditentukan', 'label' => 'Belum Ditentukan', 'desc' => 'Menunggu target atau verifikasi awal.', 'img' => '3d/pin-belum.svg', 'tone' => '#475569', 'pill' => 'bg-slate-100 text-slate-700 border-slate-200'],
+    ];
+
+    $decisionStatuses = [
+        ['code' => 'PENDING', 'label' => 'Menunggu Tinjauan', 'desc' => 'Rekomendasi AI siap diperiksa koordinator.', 'img' => '3d/status-pending.svg', 'ring' => 'rgba(245, 158, 11, 0.35)'],
+        ['code' => 'CONFLICT', 'label' => 'Konflik Stok', 'desc' => 'Ditandai otomatis bila stok tak lagi cukup.', 'img' => '3d/status-conflict.svg', 'ring' => 'rgba(220, 38, 38, 0.35)'],
+        ['code' => 'STALE', 'label' => 'Perlu Segarkan', 'desc' => 'Data lapangan berubah setelah draf dibuat.', 'img' => '3d/status-stale.svg', 'ring' => 'rgba(148, 163, 184, 0.35)'],
+        ['code' => 'APPROVED', 'label' => 'Disetujui & Terpesan', 'desc' => 'Disetujui manusia, stok atau kas dikunci.', 'img' => '3d/status-approved.svg', 'ring' => 'rgba(47, 140, 255, 0.42)'],
+        ['code' => 'EXECUTED', 'label' => 'Selesai Dieksekusi', 'desc' => 'Bantuan sudah bergerak dan tercatat.', 'img' => '3d/status-executed.svg', 'ring' => 'rgba(16, 185, 129, 0.40)'],
+        ['code' => 'INFO_ONLY', 'label' => 'Panduan Donatur', 'desc' => 'Saran arah donasi publik tanpa kunci stok.', 'img' => '3d/status-info-only.svg', 'ring' => 'rgba(56, 189, 248, 0.35)'],
+        ['code' => 'CANCELLED', 'label' => 'Dibatalkan', 'desc' => 'Reservasi dilepas kembali secara transparan.', 'img' => '3d/status-cancelled.svg', 'ring' => 'rgba(100, 116, 139, 0.35)'],
+    ];
+
+    $availableCashFormatted = \App\Services\LogisticsCalculator::formatRupiah($reconciliation['available_cash'] ?? 0);
+@endphp
+
 @push('head')
 <style>
-html { scroll-behavior:smooth; }
-body { overflow-x:hidden; }
-#demo-mode-banner { display:none!important; }
-.landing { background:#f7f4ed; color:#17130e; overflow:clip; }
-.landing-nav { position:absolute; inset:0 0 auto; z-index:50; height:88px; }
-.grain { background-image:radial-gradient(rgba(23,19,14,.08) .55px,transparent .55px); background-size:7px 7px; }
-.hero-card { border:1px solid rgba(23,19,14,.10); box-shadow:0 32px 90px rgba(54,43,29,.15); }
-.hero-stage { perspective:1200px; perspective-origin:50% 45%; }
-.phone {
-    width:258px; height:520px; border:7px solid #17130e; border-radius:38px;
-    background:#fff; padding:7px; transform-style:preserve-3d;
-    transform:rotateY(-10deg) rotateX(3deg) rotateZ(2deg);
-    filter:drop-shadow(28px 38px 26px rgba(23,19,14,.24));
-    animation:phoneFloat 5s ease-in-out infinite;
+html { scroll-behavior: smooth; }
+body { overflow-x: clip; }
+#demo-mode-banner { display: none !important; }
+
+.landing {
+    background: #f7f4ed;
+    color: #17130e;
+    overflow-x: clip;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
-.phone-screen { height:100%; border-radius:27px; overflow:hidden; background:#f4f7f6; transform:translateZ(8px); }
-@keyframes phoneFloat { 0%,100%{translate:0 0} 50%{translate:0 -12px} }
-.float-card { box-shadow:0 20px 50px rgba(23,19,14,.16); backdrop-filter:blur(12px); animation:cardFloat 5.5s ease-in-out infinite; }
-.float-card:nth-child(2n){ animation-delay:-2.4s; }
-@keyframes cardFloat { 0%,100%{transform:translateY(0) rotate(var(--r,0deg))} 50%{transform:translateY(-14px) rotate(var(--r,0deg))} }
-.blue-strip { background:#1557d6; }
-.story-panel { height:300vh; background:#17130e; color:white; }
-.story-sticky { height:100vh; position:sticky; top:0; overflow:hidden; }
-.story-bg { background:radial-gradient(circle at 75% 25%,rgba(244,201,93,.18),transparent 26%),radial-gradient(circle at 20% 85%,rgba(21,87,214,.42),transparent 34%),#17130e; }
+
+/* Sticky frosted nav */
+.landing-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: 76px;
+    transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease, backdrop-filter .3s ease;
+    border-bottom: 1px solid transparent;
+}
+.landing-nav.scrolled {
+    background: rgba(255, 253, 247, 0.90);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom-color: rgba(23, 19, 14, 0.08);
+    box-shadow: 0 8px 28px rgba(23, 19, 14, 0.06);
+}
+
+/* Subtle paper grain */
+.grain {
+    background-image: radial-gradient(rgba(23, 19, 14, .09) .6px, transparent .6px);
+    background-size: 8px 8px;
+}
+
+.hero-card {
+    border: 1px solid rgba(23, 19, 14, .09);
+    box-shadow: 0 36px 96px rgba(48, 38, 24, .13);
+}
+
+/* 3D Hero Stage */
+.hero-stage {
+    perspective: 1200px;
+    background:
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.95) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(21, 87, 214, 0.14) 0%, transparent 50%),
+        linear-gradient(155deg, #f3f1ea 0%, #e4e8f0 100%);
+}
+.iso-map-frame {
+    position: relative;
+    aspect-ratio: 900 / 460;
+    width: 100%;
+    border-radius: 22px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #dbeafe 0%, #eef4ff 100%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow:
+        0 28px 56px -18px rgba(15, 23, 42, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    transform: rotateX(var(--rx, 4deg)) rotateY(var(--ry, -4deg));
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
+    will-change: transform;
+}
+.iso-map-frame:hover {
+    box-shadow:
+        0 34px 70px -18px rgba(21, 87, 214, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Gentle floating animations */
+@keyframes floatY {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+}
+@keyframes floatTilt {
+    0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+    50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+@keyframes wheelSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+@keyframes roadLoop {
+    from { background-position-x: 0px; }
+    to { background-position-x: -800px; }
+}
+@keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.25); }
+}
+@keyframes ticker {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+@keyframes truckBob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-3px); }
+}
+
+.float-soft { animation: floatY 4.6s ease-in-out infinite; }
+.float-soft-d1 { animation: floatY 5.1s ease-in-out -.9s infinite; }
+.float-soft-d2 { animation: floatY 4.3s ease-in-out -1.8s infinite; }
+.float-soft-d3 { animation: floatY 5.4s ease-in-out -2.6s infinite; }
+.float-tilt { animation: floatTilt 5.5s ease-in-out infinite; }
+.pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+
+/* Full-bleed Story Chapter */
+.story-panel {
+    position: relative;
+    height: 290vh;
+    background: #0d1420;
+    color: #fff;
+}
+.story-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    min-height: 680px;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+        radial-gradient(circle at 18% 22%, rgba(21, 87, 214, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 82% 28%, rgba(255, 90, 60, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 50% 80%, rgba(244, 201, 93, 0.10) 0%, transparent 48%),
+        linear-gradient(180deg, #0b111c 0%, #131e31 62%, #0e1522 100%);
+}
 .story-grid {
-    position:absolute; inset:-15% -20%; opacity:.22;
-    background-image:linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);
-    background-size:54px 54px; transform:perspective(700px) rotateX(58deg) rotateZ(-18deg) translateY(18%);
+    position: absolute;
+    inset: -10% -15% 180px;
+    opacity: .16;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, .20) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, .20) 1px, transparent 1px);
+    background-size: 56px 56px;
+    transform: perspective(800px) rotateX(60deg) translateY(22%);
+    pointer-events: none;
 }
-.orbit { position:absolute; border:1px solid rgba(255,255,255,.18); border-radius:999px; }
-.orbit.one { width:520px;height:520px;left:calc(50% - 260px);top:calc(50% - 260px); }
-.orbit.two { width:360px;height:360px;left:calc(50% - 180px);top:calc(50% - 180px); }
-.signal {
-    position:absolute; width:18px;height:18px;border-radius:50%; background:#f4c95d;
-    box-shadow:0 0 0 10px rgba(244,201,93,.16),0 0 38px #f4c95d;
+.story-orbit {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 999px;
+    pointer-events: none;
 }
-.signal.one { left:18%;top:30%; } .signal.two { right:19%;top:52%;background:#75d7c8;box-shadow:0 0 0 10px rgba(117,215,200,.14),0 0 38px #75d7c8; }
-.signal.three { left:47%;bottom:14%;background:#1557d6;box-shadow:0 0 0 10px rgba(21,87,214,.22),0 0 38px #1557d6; }
-.story-device {
-    width:min(430px,78vw); height:min(560px,72vh); border-radius:34px; background:#f7f4ed; color:#17130e;
-    box-shadow:0 55px 120px rgba(0,0,0,.48); transform:perspective(900px) rotateY(var(--turn,-8deg)) rotateX(var(--tilt,2deg));
-    transition:transform .15s linear;
+.story-orbit.one { width: 520px; height: 520px; right: -120px; top: -140px; }
+.story-orbit.two { width: 340px; height: 340px; left: -100px; top: 120px; border-color: rgba(244, 201, 93, 0.18); }
+
+/* Story chapter cards */
+.story-stage-card {
+    position: relative;
+    min-height: 332px;
+    border-radius: 26px;
+    background: rgba(255, 253, 247, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 32px 72px rgba(0, 0, 0, 0.42);
+    overflow: hidden;
 }
-.story-3d-stage { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:4; }
-.story-road-asset { position:absolute; width:max(150vw,1200px); max-width:none; left:50%; bottom:-2%; transform:translateX(-50%); opacity:.82; filter:drop-shadow(0 24px 24px rgba(0,0,0,.45)); }
-.story-truck-asset { position:absolute; width:min(520px,58vw); left:var(--truck-x,58%); bottom:-18%; transform:translateX(-50%) perspective(900px) rotateY(-8deg); filter:drop-shadow(20px 28px 18px rgba(0,0,0,.55)); will-change:left,transform; z-index:16; }
-.story-wheel { display:none; }
-@keyframes wheelSpin { to{transform:rotate(360deg)} }
-.story-phone-overlay { position:absolute; z-index:22; right:8%; top:6%; transform:perspective(900px) rotateY(-5deg) rotateX(2deg); box-shadow:0 55px 120px rgba(0,0,0,.50); }
-.blue-chapter { background:#1557d6; color:#fff; }
-.ticker-track { width:max-content; animation:ticker 24s linear infinite; }
-@keyframes ticker { to{transform:translateX(-50%)} }
-.process-line { height:2px;background:#ded8cb; }
-.process-dot { width:14px;height:14px;border:3px solid #1557d6;border-radius:50%;background:#fffdf7; }
-.reveal { opacity:0;transform:translateY(32px);transition:.8s cubic-bezier(.2,.8,.2,1); }
-.reveal.in { opacity:1;transform:none; }
-@media (max-width:767px){
-    .phone{width:220px;height:470px}.story-panel{height:260vh}.story-device{width:78vw;height:500px}
+.story-chapter-view {
+    position: absolute;
+    inset: 0;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+    pointer-events: none;
+    transition: opacity .45s cubic-bezier(.2, .8, .2, 1), transform .45s cubic-bezier(.2, .8, .2, 1);
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.phone,.float-card,.ticker-track{animation:none}.reveal{opacity:1;transform:none}}
+.story-chapter-view.active {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.story-step-pill {
+    transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .2s ease;
+}
+.story-step-pill.active {
+    background: #f4c95d;
+    color: #17130e;
+    border-color: #f4c95d;
+}
+
+/* Full-bleed seamless road + calibrated truck & spinning wheels */
+.road-stage {
+    position: relative;
+    width: 100%;
+    height: 186px;
+    flex-shrink: 0;
+    z-index: 15;
+    pointer-events: none;
+}
+.road-strip {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 144px;
+    background-image: url('/3d/road.svg');
+    background-repeat: repeat-x;
+    background-size: 800px 144px;
+    background-position-x: 0px;
+    animation: roadLoop 4.8s linear infinite;
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.35);
+}
+.road-strip::before {
+    content: '';
+    position: absolute;
+    inset: -24px 0 auto;
+    height: 24px;
+    background: linear-gradient(180deg, rgba(14, 21, 34, 0) 0%, rgba(14, 21, 34, 0.85) 100%);
+}
+.truck-runner {
+    position: absolute;
+    left: var(--truck-x, 12%);
+    bottom: 54px;
+    width: clamp(230px, 32vw, 390px);
+    aspect-ratio: 520 / 240;
+    transform: translateX(-50%);
+    will-change: left;
+    z-index: 20;
+}
+.truck-body-bob {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    animation: truckBob .62s ease-in-out infinite;
+    filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.45));
+}
+.truck-headlight {
+    position: absolute;
+    right: -34%;
+    bottom: 18%;
+    width: 42%;
+    height: 44%;
+    background: radial-gradient(ellipse at 0% 50%, rgba(255, 246, 178, 0.42) 0%, rgba(255, 246, 178, 0.12) 45%, rgba(255, 246, 178, 0) 78%);
+    clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%);
+    pointer-events: none;
+    z-index: -1;
+}
+.truck-ground-shadow {
+    position: absolute;
+    left: 4%;
+    right: 6%;
+    bottom: 1%;
+    height: 12%;
+    border-radius: 999px;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0) 72%);
+    z-index: -1;
+}
+/* Exact axle coordinates from truck.svg (viewBox 520x240):
+   Rear arch center: (95, 195), Front arch center: (395, 195)
+   Wheel size: 72x72 -> left: (cx-36)/520, top: (cy-36)/240, w: 72/520, h: 72/240 */
+.truck-wheel {
+    position: absolute;
+    top: 66.25%;
+    width: 13.846%;
+    height: 30%;
+    transform-origin: center center;
+    animation: wheelSpin 1.15s linear infinite;
+    will-change: transform;
+}
+.truck-wheel-rear { left: 11.346%; }
+.truck-wheel-front { left: 69.038%; }
+
+/* Mini parked truck in CTA banner */
+.mini-truck-wrap {
+    position: relative;
+    width: 240px;
+    aspect-ratio: 520 / 240;
+    flex-shrink: 0;
+}
+.mini-truck-wrap .truck-wheel {
+    animation-duration: 2.2s;
+}
+
+/* Marquee ticker */
+.ticker-track {
+    width: max-content;
+    animation: ticker 26s linear infinite;
+}
+.ticker-track:hover {
+    animation-play-state: paused;
+}
+
+/* Cards hover lift */
+.card-3d {
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s ease, border-color .32s ease;
+}
+.card-3d:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 24px 48px -16px rgba(23, 19, 14, 0.16);
+}
+.card-3d:hover .asset-pop {
+    transform: translateY(-5px) scale(1.08);
+}
+.asset-pop {
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Status medallion glow */
+.status-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+.status-card:hover {
+    transform: translateY(-5px);
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow: 0 18px 40px -12px var(--glow, rgba(21, 87, 214, 0.35));
+}
+.status-card:hover .asset-pop {
+    transform: scale(1.12) rotate(-4deg);
+}
+
+/* Scroll reveal */
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity .75s cubic-bezier(.2, .8, .2, 1), transform .75s cubic-bezier(.2, .8, .2, 1);
+}
+.reveal.in {
+    opacity: 1;
+    transform: translateY(0);
+}
+.reveal-d1 { transition-delay: .08s; }
+.reveal-d2 { transition-delay: .16s; }
+.reveal-d3 { transition-delay: .24s; }
+
+@media (max-width: 767px) {
+    .story-panel { height: 250vh; }
+    .story-sticky { min-height: 640px; }
+    .road-stage { height: 148px; }
+    .road-strip { height: 112px; background-size: 620px 112px; }
+    .truck-runner { width: 220px; bottom: 42px; }
+    .story-stage-card { min-height: 312px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .float-soft, .float-soft-d1, .float-soft-d2, .float-soft-d3, .float-tilt,
+    .pulse-dot, .ticker-track, .truck-body-bob, .truck-wheel, .road-strip {
+        animation: none !important;
+    }
+    .reveal { opacity: 1; transform: none; }
+}
 </style>
 @endpush
 
 @section('content')
 <div class="landing">
-    <nav class="landing-nav px-5 sm:px-8 lg:px-12 flex items-center justify-between">
-        <a href="{{ route('portal') }}" class="flex items-center gap-3">
-            <span class="grid h-10 w-10 place-items-center rounded-full bg-[#17130e] text-sm font-bold text-white">S</span>
-            <span class="text-lg font-bold">SALUR.AI</span>
-        </a>
-        <div class="hidden md:flex items-center gap-7 text-sm font-semibold">
-            <a href="#cara" class="hover:text-[#1557d6]">Cara kerja</a>
-            <a href="#cerita" class="hover:text-[#1557d6]">Cerita</a>
-            <a href="{{ route('peta') }}" class="hover:text-[#1557d6]">Peta posko</a>
-        </div>
-        <a href="{{ route('peta') }}" class="rounded-full bg-[#17130e] px-5 py-2.5 text-sm font-semibold text-white">Lihat posko</a>
-    </nav>
+    {{-- Sticky Navigation --}}
+    <header id="landing-nav" class="landing-nav">
+        <div class="mx-auto flex h-full max-w-[1240px] items-center justify-between px-5 sm:px-8 lg:px-10">
+            <a href="{{ route('portal') }}" class="flex items-center gap-2.5 group">
+                <span class="grid h-10 w-10 place-items-center rounded-full bg-[#17130e] text-sm font-extrabold text-white shadow-sm transition-transform group-hover:scale-105">S</span>
+                <span class="text-lg font-bold tracking-tight text-[#17130e]">SALUR<span class="text-[#1557d6]">.AI</span></span>
+            </a>
 
-    <section class="relative min-h-[760px] md:min-h-screen flex items-center px-5 sm:px-8 lg:px-12 pt-24 pb-14">
-        <div class="absolute inset-0 grain opacity-30"></div>
-        <div class="hero-card relative mx-auto grid w-full max-w-[1180px] overflow-hidden rounded-[30px] bg-[#fffdf7] md:grid-cols-[52%_48%]">
-            <div class="relative z-10 flex min-h-[500px] flex-col justify-center px-7 py-12 sm:px-12 md:px-10 lg:px-16">
-                <p class="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.22em] text-[#1557d6]"><span class="h-px w-8 bg-[#1557d6]"></span>Koordinasi bantuan tepat</p>
-                <h1 class="text-[44px] font-bold leading-[.94] tracking-[-.045em] sm:text-[64px] md:text-[50px] lg:text-[76px]">Bantuan Tepat.<br><span class="font-medium italic">Tanpa Salah Sasaran.</span></h1>
-                <p class="mt-7 max-w-[490px] text-base leading-relaxed text-[#686158]">Lihat kebutuhan posko, hindari penumpukan bantuan, dan bantu koordinasi logistik dengan data yang transparan.</p>
-                <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="{{ route('peta') }}" class="rounded-full bg-[#17130e] px-6 py-3.5 text-sm font-bold text-white">Cek kebutuhan posko</a>
-                    <a href="#cara" class="rounded-full border border-[#cfc8bc] px-6 py-3.5 text-sm font-bold">Pelajari alurnya</a>
-                </div>
+            <nav aria-label="Navigasi landing page" class="hidden md:flex items-center gap-7 text-sm font-semibold text-[#3f3932]">
+                <a href="#cara" class="hover:text-[#1557d6] transition-colors">Cara kerja</a>
+                <a href="#cerita" class="hover:text-[#1557d6] transition-colors">Alur 3D</a>
+                <a href="#katalog" class="hover:text-[#1557d6] transition-colors">Logistik</a>
+                <a href="#peta-3d" class="hover:text-[#1557d6] transition-colors">Peta &amp; Status</a>
+                <a href="#jejak" class="hover:text-[#1557d6] transition-colors">Jejak</a>
+            </nav>
+
+            <div class="flex items-center gap-2.5">
+                <a href="{{ route('laporan') }}" class="hidden sm:inline-flex rounded-full border border-[#d6cfc2] bg-white/80 px-4 py-2 text-xs font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
+                    Laporan
+                </a>
+                <a href="{{ route('peta') }}" class="inline-flex items-center gap-1.5 rounded-full bg-[#17130e] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1557d6] transition-colors shadow-sm">
+                    <span>Lihat posko</span>
+                    <span aria-hidden="true">→</span>
+                </a>
             </div>
+        </div>
+    </header>
 
-            <div id="hero-stage" class="hero-stage relative min-h-[520px] overflow-hidden bg-[#ebeae4]">
-                <div class="absolute inset-0 bg-[radial-gradient(circle_at_55%_38%,#fff_0%,#f5f4ef_52%,#deddd5_100%)]"></div>
-                <div class="float-card absolute left-[4%] top-[15%] z-20 rounded-[18px] border border-white/80 bg-white/90 p-4" style="--r:-4deg">
-                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#1557d6]">Posko prioritas</p><p class="mt-1 text-sm font-bold">Sukamaju</p>
-                    <p class="mt-3 flex items-center gap-2 text-[10px] text-[#686158]"><span class="h-2 w-2 rounded-full bg-[#c2410c]"></span>3 kebutuhan kritis</p>
+    {{-- HERO SECTION (Zero Overlap Architecture) --}}
+    <section class="relative px-4 sm:px-8 lg:px-10 pt-24 sm:pt-28 pb-16 sm:pb-20">
+        <div class="pointer-events-none absolute inset-0 grain opacity-35"></div>
+        <div class="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#1557d6]/10 blur-3xl"></div>
+        <div class="pointer-events-none absolute bottom-10 -left-24 h-72 w-72 rounded-full bg-[#f4c95d]/20 blur-3xl"></div>
+
+        <div class="hero-card relative mx-auto w-full max-w-[1200px] overflow-hidden rounded-[32px] bg-[#fffdf7]">
+            <div class="grid lg:grid-cols-[49%_51%]">
+                {{-- Left Editorial Column --}}
+                <div class="relative z-10 flex flex-col justify-center px-6 py-11 sm:px-11 lg:px-14 lg:py-14">
+                    <p class="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-[#1557d6]/20 bg-[#1557d6]/5 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.18em] text-[#1557d6]">
+                        <span class="pulse-dot h-2 w-2 rounded-full bg-[#1557d6]"></span>
+                        Koordinasi bantuan tepat
+                    </p>
+
+                    <h1 class="text-[42px] font-bold leading-[.96] tracking-[-.042em] sm:text-[58px] lg:text-[64px]">
+                        Bantuan Tepat.<br>
+                        <span class="font-medium italic text-[#1557d6]">Tanpa Salah Sasaran.</span>
+                    </h1>
+
+                    <p class="mt-6 max-w-[460px] text-[15px] sm:text-base leading-relaxed text-[#5e574e]">
+                        Pantau kebutuhan posko secara langsung, prioritaskan redistribusi barang berlebih, dan pastikan setiap keputusan logistik tetap disetujui manusia.
+                    </p>
+
+                    <div class="mt-8 flex flex-wrap items-center gap-3">
+                        <a href="{{ route('peta') }}" class="inline-flex items-center gap-2 rounded-full bg-[#17130e] px-6 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#1557d6] transition-colors">
+                            <span>Cek kebutuhan posko</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                        <a href="#cerita" class="inline-flex items-center gap-2 rounded-full border border-[#cfc8bc] bg-white px-6 py-3.5 text-sm font-bold text-[#17130e] hover:border-[#17130e] transition-colors">
+                            <span>Lihat simulasi 3D</span>
+                        </a>
+                    </div>
+
+                    <div class="mt-8 flex flex-wrap items-center gap-4 border-t border-[#ebe5d8] pt-6 text-xs text-[#686158]">
+                        <div class="flex items-center gap-2">
+                            <img src="{{ asset('3d/status-approved.svg') }}" alt="" class="h-7 w-7 shrink-0">
+                            <span class="font-semibold text-[#17130e]">Human-in-the-loop</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <img src="{{ asset('3d/pin-kritis.svg') }}" alt="" class="h-7 w-6 shrink-0">
+                            <span class="font-semibold text-[#17130e]">{{ $pinCounts['Defisit Kritis'] }} posko kritis</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <img src="{{ asset('3d/status-executed.svg') }}" alt="" class="h-7 w-7 shrink-0">
+                            <span class="font-semibold text-[#17130e]">Kas: {{ $availableCashFormatted }}</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="float-card absolute right-[3%] top-[29%] z-20 rounded-[18px] border border-white/80 bg-white/90 p-4" style="--r:5deg">
-                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#1557d6]">Hari ini</p><p class="mt-1 text-lg font-bold">Rp0</p><p class="text-[10px] text-[#686158]">redistribusi tersedia</p>
-                </div>
-                <div class="float-card absolute bottom-[8%] left-[6%] z-20 rounded-[18px] border border-white/80 bg-[#17130e]/90 p-4 text-white" style="--r:3deg">
-                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#f4c95d]">Status keputusan</p><p class="mt-1 text-sm font-bold">Menunggu tinjauan</p>
-                </div>
-                <div class="phone absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 md:scale-[.96] lg:scale-[1.08]" id="hero-phone">
-                    <div class="phone-screen">
-                        <div class="mx-auto mt-2 h-5 w-24 rounded-full bg-[#17130e]"></div>
-                        <div class="px-5 pt-5"><p class="text-[9px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Peta kebutuhan</p><p class="mt-1 text-lg font-bold leading-tight">Posko yang butuh bantuan</p></div>
-                        <div class="mx-4 mt-4 rounded-[18px] bg-[#1557d6] p-4 text-white"><p class="text-[10px] opacity-70">Posko prioritas</p><p class="mt-1 text-sm font-bold">Posko Sukamaju</p><div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/30"><div class="h-full w-[28%] rounded-full bg-[#f4c95d]"></div></div></div>
-                        <div class="mt-4 grid grid-cols-2 gap-2 px-4"><div class="rounded-[16px] bg-white p-3 shadow-sm"><p class="text-[9px] text-[#686158]">Obat Dasar</p><p class="mt-1 text-sm font-bold text-[#c2410c]">Defisit</p></div><div class="rounded-[16px] bg-white p-3 shadow-sm"><p class="text-[9px] text-[#686158]">Selimut</p><p class="mt-1 text-sm font-bold text-[#1557d6]">Surplus</p></div></div>
-                        <div class="absolute bottom-0 inset-x-0 h-28 rounded-t-[28px] bg-[#0f4c45] p-4 text-white"><p class="text-[9px] opacity-70">Rekomendasi</p><p class="mt-1 text-sm font-bold">Distribusikan lewat rute terdekat</p></div>
+
+                {{-- Right 3D Stage (Stacked cleanly so NOTHING overlaps!) --}}
+                <div id="hero-stage" class="hero-stage relative flex flex-col justify-between gap-4 border-t lg:border-t-0 lg:border-l border-[#e6e0d4] p-5 sm:p-7 lg:p-8">
+                    {{-- Top Callout Row (Above map, never overlapping!) --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="float-soft flex items-center gap-3 rounded-2xl border border-white/90 bg-white/92 px-4 py-3 shadow-md">
+                            <img src="{{ asset('3d/pin-kritis.svg') }}" alt="Posko Kritis" class="h-10 w-8 shrink-0 object-contain">
+                            <div class="min-w-0">
+                                <p class="text-[10px] font-bold uppercase tracking-[.14em] text-[#dc2626]">Prioritas utama</p>
+                                <p class="truncate text-sm font-bold text-[#17130e]">{{ $topCriticalPosko }}</p>
+                            </div>
+                        </div>
+
+                        <div class="float-soft-d1 flex items-center gap-3 rounded-2xl border border-white/90 bg-[#17130e] px-4 py-3 text-white shadow-md">
+                            <img src="{{ asset('3d/status-pending.svg') }}" alt="Status Menunggu Tinjauan" class="h-9 w-9 shrink-0 object-contain">
+                            <div class="min-w-0">
+                                <p class="text-[10px] font-bold uppercase tracking-[.14em] text-[#f4c95d]">Redistribusi</p>
+                                <p class="truncate text-sm font-bold">{{ count($surpluses) }} stok siap geser</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Centerpiece Interactive 3D Isometric Map --}}
+                    <div class="iso-map-frame" id="hero-map-tilt">
+                        <img src="{{ asset('3d/map-base.svg') }}" alt="Peta 3D isometrik jaringan posko SALUR.AI" class="block h-full w-full object-cover">
+                        <img src="{{ asset('3d/map-route.svg') }}" alt="Animasi rute distribusi bantuan 3D" class="pointer-events-none absolute inset-0 h-full w-full object-cover">
+                        <div class="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#17130e]/85 px-3 py-1 text-[10px] font-bold text-white backdrop-blur">
+                            <span class="pulse-dot h-1.5 w-1.5 rounded-full bg-[#4ade80]"></span>
+                            Rute aktif 3D
+                        </div>
+                    </div>
+
+                    {{-- Bottom Supply Preview Strip (Below map, never overlapping!) --}}
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                        @foreach ([
+                            ['name' => 'Beras', 'label' => 'Beras', 'img' => '3d/item-beras.svg', 'anim' => 'float-soft'],
+                            ['name' => 'Air Mineral', 'label' => 'Air Mineral', 'img' => '3d/item-air-mineral.svg', 'anim' => 'float-soft-d1'],
+                            ['name' => 'Obat Dasar', 'label' => 'Obat Dasar', 'img' => '3d/item-obat-dasar.svg', 'anim' => 'float-soft-d2'],
+                        ] as $mini)
+                            @php $ms = $itemStats[$mini['name']] ?? ['need' => 0, 'surplus' => 0]; @endphp
+                            <div class="card-3d flex flex-col items-center rounded-2xl border border-white/90 bg-white/92 px-2.5 py-3 text-center shadow-sm">
+                                <img src="{{ asset($mini['img']) }}" alt="{{ $mini['label'] }}" class="asset-pop {{ $mini['anim'] }} h-11 w-11 sm:h-12 sm:w-12 object-contain">
+                                <p class="mt-1.5 text-[11px] font-bold text-[#17130e] leading-tight">{{ $mini['label'] }}</p>
+                                <p class="mt-0.5 text-[10px] font-semibold {{ $ms['need'] > 0 ? 'text-[#dc2626]' : 'text-[#059669]' }}">
+                                    {{ $ms['need'] > 0 ? $ms['need'] . ' butuh' : 'Aman' }}
+                                </p>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
-            <div class="blue-strip col-span-full grid grid-cols-2 divide-x divide-white/25 text-white md:grid-cols-4">
-                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">{{ count($poskos) }}</p><p class="mt-1 text-[11px] opacity-75">Posko terdaftar</p></div>
-                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">{{ count($needs) }}</p><p class="mt-1 text-[11px] opacity-75">Jenis kebutuhan</p></div>
-                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">{{ count($surpluses) }}</p><p class="mt-1 text-[11px] opacity-75">Surplus terdeteksi</p></div>
-                <div class="px-5 py-5 sm:px-8"><p class="text-3xl font-semibold">AI</p><p class="mt-1 text-[11px] opacity-75">Bantuan keputusan</p></div>
+
+            {{-- Cobalt KPI Strip --}}
+            <div class="grid grid-cols-2 divide-x divide-y md:divide-y-0 divide-white/20 bg-[#1557d6] text-white md:grid-cols-4">
+                <div class="px-6 py-5 sm:px-8">
+                    <p class="text-3xl font-bold tabular-nums" data-count="{{ count($poskos) }}">{{ count($poskos) }}</p>
+                    <p class="mt-1 text-xs font-medium text-white/80">Posko terdaftar</p>
+                </div>
+                <div class="px-6 py-5 sm:px-8">
+                    <p class="text-3xl font-bold tabular-nums" data-count="{{ count($needs) }}">{{ count($needs) }}</p>
+                    <p class="mt-1 text-xs font-medium text-white/80">Kebutuhan aktif</p>
+                </div>
+                <div class="px-6 py-5 sm:px-8">
+                    <p class="text-3xl font-bold tabular-nums" data-count="{{ count($surpluses) }}">{{ count($surpluses) }}</p>
+                    <p class="mt-1 text-xs font-medium text-white/80">Surplus terdeteksi</p>
+                </div>
+                <div class="px-6 py-5 sm:px-8">
+                    <p class="text-3xl font-bold">HITL</p>
+                    <p class="mt-1 text-xs font-medium text-white/80">AI saran, manusia putuskan</p>
+                </div>
             </div>
         </div>
     </section>
 
-    <section id="cara" class="bg-[#fffdf7] px-5 py-28 sm:px-8 lg:px-12 lg:py-40">
-        <div class="mx-auto max-w-[1180px]">
-            <div class="reveal grid gap-12 md:grid-cols-[38%_62%] items-end">
-                <div><p class="text-xs font-bold uppercase tracking-[.22em] text-[#1557d6]">Cara kerja</p><h2 class="mt-5 text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-6xl">Satu alur.<br>Keputusan jelas.</h2></div>
-                <p class="max-w-xl text-lg leading-relaxed text-[#686158] md:pb-2">Bantuan tidak bergerak karena asumsi. Setiap langkah diturunkan dari kebutuhan terverifikasi, opsi redistribusi, dan persetujuan manusia.</p>
+    {{-- SECTION 2: CARA KERJA --}}
+    <section id="cara" class="bg-[#fffdf7] px-5 py-24 sm:px-8 lg:px-10 lg:py-32 border-t border-[#ece6d9]">
+        <div class="mx-auto max-w-[1200px]">
+            <div class="reveal grid gap-8 md:grid-cols-[42%_58%] items-end">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#1557d6]">Cara kerja</p>
+                    <h2 class="mt-4 text-4xl font-bold leading-[.96] tracking-[-.04em] sm:text-5xl lg:text-6xl">
+                        Satu alur.<br>Keputusan jelas.
+                    </h2>
+                </div>
+                <p class="max-w-xl text-base sm:text-lg leading-relaxed text-[#645d54] md:pb-1">
+                    Bantuan tidak bergerak karena asumsi. Setiap langkah diturunkan dari kebutuhan terverifikasi, opsi redistribusi barang berlebih, dan persetujuan akhir koordinator lapangan.
+                </p>
             </div>
-            <div class="mt-16 grid gap-4 md:grid-cols-3">
-                @foreach ([['01','Lihat','Stok dan target kebutuhan dipetakan per posko.'],['02','Pilih','Redistribusi dicari sebelum belanja tunai.'],['03','Setujui','Koordinator meninjau dan membuka eksekusi.']] as $step)
-                <article class="reveal min-h-[300px] rounded-[26px] border border-[#ddd8ce] bg-white p-7 sm:p-9">
-                    <p class="text-xs font-bold text-[#1557d6]">{{ $step[0] }}</p>
-                    <h3 class="mt-16 text-4xl font-bold">{{ $step[1] }}</h3>
-                    <p class="mt-5 text-sm leading-relaxed text-[#686158]">{{ $step[2] }}</p>
+
+            <div class="mt-14 grid gap-5 md:grid-cols-3">
+                @foreach ([
+                    ['num' => '01', 'title' => 'Lihat', 'desc' => 'Stok layak, barang rusak, dan target kebutuhan dipetakan transparan per posko.', 'img' => '3d/pin-defisit.svg', 'badge' => 'Pemetaan real-time', 'delay' => 'reveal-d1', 'anim' => 'float-soft'],
+                    ['num' => '02', 'title' => 'Pilih', 'desc' => 'Surplus antar-posko dicari otomatis sebelum mengusulkan belanja tunai baru.', 'img' => '3d/item-beras.svg', 'badge' => 'Prioritas redistribusi', 'delay' => 'reveal-d2', 'anim' => 'float-soft-d1'],
+                    ['num' => '03', 'title' => 'Setujui', 'desc' => 'Koordinator meninjau dampak dan konflik stok sebelum membuka eksekusi.', 'img' => '3d/status-approved.svg', 'badge' => 'Kontrol manusia', 'delay' => 'reveal-d3', 'anim' => 'float-soft-d2'],
+                ] as $step)
+                <article class="reveal {{ $step['delay'] }} card-3d flex flex-col justify-between rounded-[28px] border border-[#e2dcd0] bg-[#fcfbf7] p-7 sm:p-8">
+                    <div class="flex items-start justify-between gap-4">
+                        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#1557d6]/10 text-xs font-extrabold text-[#1557d6]">
+                            {{ $step['num'] }}
+                        </span>
+                        <div class="grid h-20 w-20 place-items-center rounded-2xl bg-white border border-[#ece7dc] shadow-sm">
+                            <img src="{{ asset($step['img']) }}" alt="{{ $step['title'] }}" class="asset-pop {{ $step['anim'] }} h-14 w-14 object-contain">
+                        </div>
+                    </div>
+                    <div class="mt-10">
+                        <span class="text-[11px] font-bold uppercase tracking-[.16em] text-[#1557d6]">{{ $step['badge'] }}</span>
+                        <h3 class="mt-2 text-3xl font-bold tracking-tight text-[#17130e]">{{ $step['title'] }}</h3>
+                        <p class="mt-3 text-sm leading-relaxed text-[#645d54]">{{ $step['desc'] }}</p>
+                    </div>
                 </article>
                 @endforeach
             </div>
         </div>
     </section>
 
+    {{-- SECTION 3: FULL-BLEED SCROLL STORY WITH TRUCK + SPINNING WHEELS + SEAMLESS ROAD --}}
     <section id="cerita" class="story-panel">
-        <div class="story-sticky story-bg">
-            <div class="absolute inset-x-0 top-0 z-30 h-1 bg-white/10"><div id="story-progress" class="h-full origin-left scale-x-0 bg-[#f4c95d]"></div></div>
+        <div class="story-sticky">
+            {{-- Top scroll progress bar --}}
+            <div class="absolute inset-x-0 top-0 z-40 h-1 bg-white/10">
+                <div id="story-progress" class="h-full origin-left scale-x-0 bg-[#f4c95d]"></div>
+            </div>
+
+            {{-- Ambient background geometry (strictly behind content) --}}
             <div class="story-grid"></div>
-            <div class="orbit one" id="orbit-one"></div><div class="orbit two" id="orbit-two"></div>
-            <div class="signal one"></div><div class="signal two"></div><div class="signal three"></div>
-            <div class="mx-auto grid h-full max-w-[1180px] grid-cols-1 items-center gap-8 px-5 sm:px-8 md:grid-cols-[39%_61%] lg:px-12">
-                <div class="relative z-10 text-white">
-                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Dari sinyal ke keputusan</p>
-                    <h2 id="story-title" class="mt-5 text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-6xl">Temukan kebutuhan.</h2>
-                    <p id="story-copy" class="mt-6 max-w-md text-base leading-relaxed text-white/65">Satu tampilan menghubungkan kebutuhan posko, stok tersedia, dan opsi tindak lanjut.</p>
-                </div>
-                <div class="relative h-full min-h-[560px] overflow-hidden rounded-[30px]" id="story-device">
-                    <div class="story-3d-stage">
-                        <img class="story-road-asset" src="{{ asset('3d/road.svg') }}" alt="">
-                        <img class="story-truck-asset" src="{{ asset('3d/truck.svg') }}" alt="Truk bantuan SALUR.AI">
+            <div class="story-orbit one" id="orbit-one"></div>
+            <div class="story-orbit two" id="orbit-two"></div>
+
+            {{-- Upper Content Grid (never collides with road below!) --}}
+            <div class="relative z-20 mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-6 px-5 pt-24 pb-4 sm:px-8 lg:grid-cols-[44%_56%] lg:gap-10 lg:px-10">
+                {{-- Left Dynamic Story Copy --}}
+                <div class="text-white">
+                    <div class="mb-5 flex flex-wrap gap-2">
+                        <button type="button" data-story-jump="0" class="story-step-pill active rounded-full border border-white/25 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/80">01 Sinyal</button>
+                        <button type="button" data-story-jump="0.5" class="story-step-pill rounded-full border border-white/25 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/80">02 Rute</button>
+                        <button type="button" data-story-jump="0.92" class="story-step-pill rounded-full border border-white/25 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-white/80">03 Keputusan</button>
                     </div>
-                    <div class="story-phone-overlay story-device overflow-hidden p-5" style="right:5%; top:4%; width:min(430px,78vw);">
-                        <div class="mx-auto h-5 w-24 rounded-full bg-[#17130e]"></div>
-                        <p class="mt-6 text-[10px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Jaringan posko</p>
-                        <h3 class="mt-2 text-3xl font-bold">Tindak lanjut hari ini</h3>
-                        <div class="mt-8 space-y-3">
-                            <div class="rounded-[18px] bg-[#1557d6] p-4 text-white"><p class="text-[10px] opacity-70">Prioritas</p><p class="mt-1 font-bold">Posko Sukamaju</p></div>
-                            <div class="grid grid-cols-2 gap-3"><div class="rounded-[18px] bg-white p-4 shadow-sm"><p class="text-[10px] text-[#686158]">Redistribusi</p><p class="mt-1 font-bold">Rp0</p></div><div class="rounded-[18px] bg-white p-4 shadow-sm"><p class="text-[10px] text-[#686158]">Status</p><p class="mt-1 font-bold text-[#c2410c]">Tinjau</p></div></div>
+
+                    <h2 id="story-title" class="text-4xl font-bold leading-[.95] tracking-[-.04em] sm:text-5xl lg:text-6xl">
+                        Temukan kebutuhan.
+                    </h2>
+                    <p id="story-copy" class="mt-4 max-w-md text-sm sm:text-base leading-relaxed text-white/72">
+                        Satu tampilan menghubungkan peta posko kritis, stok terverifikasi, dan kebutuhan paling mendesak di lapangan.
+                    </p>
+                </div>
+
+                {{-- Right Glassmorphic Chapter Panel (cleanly separated from truck & road!) --}}
+                <div class="story-stage-card">
+                    {{-- Chapter 1: Map Detection --}}
+                    <div class="story-chapter-view active" data-chapter="0">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#f4c95d]">Tahap 01 · Deteksi</p>
+                                <p class="mt-1 text-lg font-bold text-white">Peta 3D Kebutuhan Posko</p>
+                            </div>
+                            <img src="{{ asset('3d/pin-kritis.svg') }}" alt="Pin Kritis" class="h-11 w-9 shrink-0 float-soft">
+                        </div>
+                        <div class="relative mt-3 overflow-hidden rounded-2xl border border-white/15 bg-[#dbeafe] aspect-[900/460] max-h-[175px] w-full">
+                            <img src="{{ asset('3d/map-base.svg') }}" alt="" class="h-full w-full object-cover">
+                            <img src="{{ asset('3d/map-route.svg') }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+                        </div>
+                    </div>
+
+                    {{-- Chapter 2: Redistribution --}}
+                    <div class="story-chapter-view" data-chapter="1">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#7dd3fc]">Tahap 02 · Redistribusi</p>
+                                <p class="mt-1 text-lg font-bold text-white">Geser Surplus Sebelum Belanja</p>
+                            </div>
+                            <img src="{{ asset('3d/pin-surplus.svg') }}" alt="Pin Surplus" class="h-11 w-9 shrink-0 float-soft">
+                        </div>
+                        <div class="mt-4 grid grid-cols-3 gap-3">
+                            <div class="rounded-2xl border border-white/15 bg-white/10 p-3.5 text-center">
+                                <img src="{{ asset('3d/item-beras.svg') }}" alt="Beras" class="mx-auto h-12 w-12 object-contain float-soft">
+                                <p class="mt-2 text-xs font-bold text-white">Beras</p>
+                                <p class="text-[10px] text-[#7dd3fc]">Siap alokasi</p>
+                            </div>
+                            <div class="rounded-2xl border border-white/15 bg-white/10 p-3.5 text-center">
+                                <img src="{{ asset('3d/item-selimut.svg') }}" alt="Selimut" class="mx-auto h-12 w-12 object-contain float-soft-d1">
+                                <p class="mt-2 text-xs font-bold text-white">Selimut</p>
+                                <p class="text-[10px] text-[#4ade80]">Surplus posko</p>
+                            </div>
+                            <div class="rounded-2xl border border-white/15 bg-white/10 p-3.5 text-center">
+                                <img src="{{ asset('3d/item-air-mineral.svg') }}" alt="Air Mineral" class="mx-auto h-12 w-12 object-contain float-soft-d2">
+                                <p class="mt-2 text-xs font-bold text-white">Air Mineral</p>
+                                <p class="text-[10px] text-[#f4c95d]">Rute terdekat</p>
+                            </div>
+                        </div>
+                        <div class="mt-3 rounded-xl bg-[#1557d6]/40 border border-[#60a5fa]/30 px-4 py-2.5 text-xs font-medium text-white/90">
+                            Prioritas: memindahkan barang yang sudah ada menghemat kas operasional.
+                        </div>
+                    </div>
+
+                    {{-- Chapter 3: Human Approval --}}
+                    <div class="story-chapter-view" data-chapter="2">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#4ade80]">Tahap 03 · Eksekusi</p>
+                                <p class="mt-1 text-lg font-bold text-white">Disetujui &amp; Diaudit Manusia</p>
+                            </div>
+                            <img src="{{ asset('3d/status-executed.svg') }}" alt="Executed" class="h-11 w-11 shrink-0 float-soft">
+                        </div>
+                        <div class="mt-4 space-y-2.5">
+                            <div class="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3">
+                                <img src="{{ asset('3d/status-pending.svg') }}" alt="" class="h-9 w-9 shrink-0">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-white">Saran AI disiapkan</p>
+                                    <p class="text-[11px] text-white/65">Lengkap dengan alasan &amp; uji kelayakan stok</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 rounded-2xl border border-[#60a5fa]/40 bg-[#1557d6]/30 px-4 py-3">
+                                <img src="{{ asset('3d/status-approved.svg') }}" alt="" class="h-9 w-9 shrink-0">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-white">Koordinator menyetujui</p>
+                                    <p class="text-[11px] text-white/75">Stok &amp; kas terpesan aman tanpa double-booking</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 rounded-2xl border border-emerald-400/35 bg-emerald-500/20 px-4 py-3">
+                                <img src="{{ asset('3d/status-executed.svg') }}" alt="" class="h-9 w-9 shrink-0">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-white">Armada bergerak</p>
+                                    <p class="text-[11px] text-white/75">Tercatat otomatis dalam jejak laporan publik</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
 
-    <section class="blue-chapter py-28 sm:py-36">
-        <div class="overflow-hidden border-y border-white/20 py-5">
-            <div class="ticker-track flex gap-12 whitespace-nowrap text-4xl font-bold sm:text-6xl">
-                <span>Kebutuhan</span><span>·</span><span>Redistribusi</span><span>·</span><span>Persetujuan</span><span>·</span><span>Transparansi</span><span>·</span>
-                <span>Kebutuhan</span><span>·</span><span>Redistribusi</span><span>·</span><span>Persetujuan</span><span>·</span><span>Transparansi</span><span>·</span>
-            </div>
-        </div>
-        <div class="mx-auto max-w-[1180px] px-5 py-24 sm:px-8 lg:px-12">
-            <div class="reveal grid gap-12 md:grid-cols-[42%_58%] items-end">
-                <h2 class="text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-7xl">Lebih sedikit asumsi.<br>Lebih banyak kepastian.</h2>
-                <p class="max-w-xl text-lg leading-relaxed text-white/75 md:pb-3">SALUR.AI membantu menjaga bantuan tetap relevan—memprioritaskan barang tersedia, kas yang jelas, dan manusia yang memiliki keputusan akhir.</p>
-            </div>
-        </div>
-    </section>
+            {{-- Lower Full-Bleed Seamless 3D Road + Moving SALUR.AI Truck + Spinning Wheels --}}
+            <div class="road-stage">
+                <div class="road-strip" id="story-road"></div>
 
-    <section id="jejak" class="bg-[#f7f4ed] px-5 py-28 sm:px-8 lg:px-12 lg:py-40">
-        <div class="mx-auto max-w-[1180px]">
-            <div class="reveal relative overflow-hidden rounded-[34px] bg-[#17130e] px-7 py-16 text-white sm:px-12 sm:py-20 lg:px-16">
-                <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/15"></div>
-                <div class="absolute -right-8 top-10 h-48 w-48 rounded-full border border-[#f4c95d]/30"></div>
-                <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Jejak keputusan</p>
-                <div class="relative mt-10 grid gap-10 md:grid-cols-[58%_42%] items-end">
-                    <h2 class="text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-7xl">Setiap bantuan punya alasan untuk bergerak.</h2>
-                    <div>
-                        <p class="text-lg leading-relaxed text-white/70">Dari kebutuhan terverifikasi sampai persetujuan manusia—semua konteks tetap terlihat dalam satu jejak yang transparan.</p>
-                        <a href="{{ route('laporan') }}" class="mt-8 inline-flex rounded-full bg-[#1557d6] px-6 py-3.5 text-sm font-bold text-white">Lihat laporan transparansi</a>
+                <div class="truck-runner" id="story-truck">
+                    <div class="truck-body-bob">
+                        <div class="truck-headlight"></div>
+                        <div class="truck-ground-shadow"></div>
+                        <img src="{{ asset('3d/truck.svg') }}" alt="Truk Bantuan SALUR.AI" class="block h-full w-full">
+                        <img src="{{ asset('3d/wheel.svg') }}" alt="" class="truck-wheel truck-wheel-rear" id="wheel-rear">
+                        <img src="{{ asset('3d/wheel.svg') }}" alt="" class="truck-wheel truck-wheel-front" id="wheel-front">
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="bg-[#17130e] px-5 py-24 text-white sm:px-8 lg:px-12">
-        <div class="reveal mx-auto flex max-w-[1180px] flex-col items-start justify-between gap-8 rounded-[30px] bg-[#1557d6] px-8 py-12 sm:flex-row sm:items-center sm:px-12">
-            <div><p class="text-xs font-bold uppercase tracking-[.18em] text-white/65">Mulai dari situasi lapangan</p><h2 class="mt-3 text-4xl font-bold leading-tight">Lihat kebutuhan posko sekarang.</h2></div>
-            <a href="{{ route('peta') }}" class="shrink-0 rounded-full bg-white px-7 py-4 text-sm font-bold text-[#1557d6]">Buka peta posko</a>
+    {{-- SECTION 4: ALL 6 3D SUPPLY ITEMS GALLERY --}}
+    <section id="katalog" class="bg-[#f7f4ed] px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+        <div class="mx-auto max-w-[1200px]">
+            <div class="reveal flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#1557d6]">Katalog logistik 3D</p>
+                    <h2 class="mt-3 text-4xl font-bold leading-[.96] tracking-[-.04em] sm:text-5xl">
+                        Enam kebutuhan utama.<br>Dipantau tiap posko.
+                    </h2>
+                </div>
+                <a href="{{ route('peta') }}" class="inline-flex w-fit items-center gap-2 rounded-full border border-[#17130e] bg-transparent px-5 py-2.5 text-sm font-bold text-[#17130e] hover:bg-[#17130e] hover:text-white transition-colors">
+                    <span>Lihat detail stok</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+            </div>
+
+            <div class="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                @foreach ($supplyCatalog as $idx => $item)
+                    @php
+                        $st = $itemStats[$item['key']] ?? ['need' => 0, 'surplus' => 0, 'gap' => 0, 'unit' => 'unit'];
+                        $isUrgent = $st['need'] > 0;
+                        $floatClass = ['float-soft', 'float-soft-d1', 'float-soft-d2', 'float-soft-d3'][$idx % 4];
+                    @endphp
+                    <a href="{{ route('peta') }}" class="reveal card-3d group flex flex-col items-center rounded-[24px] border border-[#e3ddd1] bg-[#fffdf7] p-5 text-center" style="transition-delay: {{ $idx * 55 }}ms;">
+                        <div class="grid h-24 w-24 place-items-center rounded-2xl transition-colors" style="background: {{ $item['bg'] }};">
+                            <img src="{{ asset($item['img']) }}" alt="{{ $item['label'] }}" class="asset-pop {{ $floatClass }} h-16 w-16 object-contain">
+                        </div>
+                        <h3 class="mt-4 text-sm font-bold text-[#17130e] leading-tight">{{ $item['label'] }}</h3>
+                        <p class="mt-1 text-[11px] text-[#6d655b]">{{ $item['sub'] }}</p>
+                        <div class="mt-4 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold {{ $isUrgent ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700' }}">
+                            @if ($isUrgent)
+                                <span>{{ $st['need'] }} posko butuh</span>
+                            @elseif ($st['surplus'] > 0)
+                                <span>{{ $st['surplus'] }} surplus</span>
+                            @else
+                                <span>Terpenuhi</span>
+                            @endif
+                        </div>
+                    </a>
+                @endforeach
+            </div>
         </div>
+    </section>
+
+    {{-- SECTION 5: BLUE CHAPTER — INTERACTIVE 3D MAP + ALL 5 STATUS PINS --}}
+    <section id="peta-3d" class="bg-[#1557d6] text-white overflow-hidden">
+        {{-- Infinite Ticker --}}
+        <div class="overflow-hidden border-y border-white/20 py-4">
+            <div class="ticker-track flex gap-10 whitespace-nowrap text-3xl font-bold tracking-tight sm:text-5xl">
+                <span>Kebutuhan</span><span class="text-[#f4c95d]">·</span>
+                <span>Redistribusi</span><span class="text-[#f4c95d]">·</span>
+                <span>Persetujuan</span><span class="text-[#f4c95d]">·</span>
+                <span>Transparansi</span><span class="text-[#f4c95d]">·</span>
+                <span>Kebutuhan</span><span class="text-[#f4c95d]">·</span>
+                <span>Redistribusi</span><span class="text-[#f4c95d]">·</span>
+                <span>Persetujuan</span><span class="text-[#f4c95d]">·</span>
+                <span>Transparansi</span><span class="text-[#f4c95d]">·</span>
+            </div>
+        </div>
+
+        <div class="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 lg:px-10 lg:py-28">
+            <div class="reveal grid gap-10 lg:grid-cols-[44%_56%] items-center">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Peta &amp; status posko</p>
+                    <h2 class="mt-4 text-4xl font-bold leading-[.95] tracking-[-.04em] sm:text-5xl lg:text-6xl">
+                        Lebih sedikit asumsi.<br>Lebih banyak kepastian.
+                    </h2>
+                    <p class="mt-5 text-base leading-relaxed text-white/80">
+                        Setiap posko diberi penanda visual 3D berdasarkan rasio pemenuhan kebutuhan layak, sehingga donatur dan relawan langsung tahu ke mana bantuan harus diarahkan.
+                    </p>
+                    <a href="{{ route('peta') }}" class="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-[#1557d6] shadow-lg hover:bg-[#f4c95d] hover:text-[#17130e] transition-colors">
+                        <span>Buka peta interaktif</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+
+                {{-- Full Interactive 3D Map Card --}}
+                <div class="rounded-[28px] bg-white/12 p-3 sm:p-4 border border-white/25 backdrop-blur-sm shadow-2xl">
+                    <div class="iso-map-frame" id="showcase-map-tilt">
+                        <img src="{{ asset('3d/map-base.svg') }}" alt="Peta 3D isometrik kota SALUR.AI" class="block h-full w-full object-cover">
+                        <img src="{{ asset('3d/map-route.svg') }}" alt="Jalur distribusi bantuan aktif" class="pointer-events-none absolute inset-0 h-full w-full object-cover">
+                        <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#17130e]/80 px-3.5 py-2 text-[11px] font-semibold text-white backdrop-blur">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="pulse-dot h-2 w-2 rounded-full bg-[#ff5a3c]"></span>
+                                Simulasi pengiriman antar-posko
+                            </span>
+                            <span class="text-[#f4c95d]">{{ count($poskos) }} titik terpantau</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- All 5 3D Posko Status Pins --}}
+            <div class="mt-14 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+                @foreach ($pinLegend as $idx => $pin)
+                    <div class="reveal card-3d flex flex-col items-start rounded-[22px] bg-[#fffdf7] p-5 text-[#17130e] shadow-md" style="transition-delay: {{ $idx * 55 }}ms;">
+                        <div class="flex w-full items-start justify-between gap-2">
+                            <img src="{{ asset($pin['img']) }}" alt="{{ $pin['label'] }}" class="asset-pop h-14 w-11 object-contain">
+                            <span class="rounded-full border px-2.5 py-1 text-xs font-extrabold tabular-nums {{ $pin['pill'] }}">
+                                {{ $pinCounts[$pin['status']] ?? 0 }}
+                            </span>
+                        </div>
+                        <h3 class="mt-3 text-sm font-bold text-[#17130e]">{{ $pin['label'] }}</h3>
+                        <p class="mt-1 text-xs leading-relaxed text-[#645d54]">{{ $pin['desc'] }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- SECTION 6: JEJAK KEPUTUSAN — ALL 7 3D STATUS MEDALLIONS --}}
+    <section id="jejak" class="bg-[#f7f4ed] px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+        <div class="mx-auto max-w-[1200px]">
+            <div class="reveal relative overflow-hidden rounded-[34px] bg-[#17130e] px-6 py-14 text-white sm:px-12 sm:py-16 lg:px-14 lg:py-20 shadow-2xl">
+                <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#1557d6]/25 blur-3xl"></div>
+                <div class="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-[#f4c95d]/12 blur-3xl"></div>
+
+                <div class="relative z-10 grid gap-8 lg:grid-cols-[56%_44%] items-end">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Jejak keputusan &amp; status</p>
+                        <h2 class="mt-4 text-4xl font-bold leading-[.95] tracking-[-.04em] sm:text-5xl lg:text-6xl">
+                            Setiap bantuan punya alasan untuk bergerak.
+                        </h2>
+                    </div>
+                    <div>
+                        <p class="text-base leading-relaxed text-white/75">
+                            Dari draf rekomendasi AI sampai eksekusi lapangan, setiap perubahan status tercatat jelas agar audit tetap mudah bagi publik maupun koordinator.
+                        </p>
+                        <a href="{{ route('laporan') }}" class="mt-6 inline-flex items-center gap-2 rounded-full bg-[#1557d6] px-6 py-3.5 text-sm font-bold text-white hover:bg-[#f4c95d] hover:text-[#17130e] transition-colors">
+                            <span>Lihat laporan transparansi</span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    </div>
+                </div>
+
+                {{-- All 7 3D Decision Status Medallions --}}
+                <div class="relative z-10 mt-12 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($decisionStatuses as $idx => $ds)
+                        <div class="status-card rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 {{ $idx === 6 ? 'sm:col-span-2 lg:col-span-2' : '' }}" style="--glow: {{ $ds['ring'] }};">
+                            <img src="{{ asset($ds['img']) }}" alt="{{ $ds['label'] }}" class="asset-pop h-12 w-12 shrink-0 object-contain">
+                            <div class="min-w-0">
+                                <p class="font-mono text-[10px] font-bold tracking-[.12em] text-[#f4c95d]">{{ $ds['code'] }}</p>
+                                <h3 class="mt-0.5 text-sm font-bold text-white leading-tight">{{ $ds['label'] }}</h3>
+                                <p class="mt-1 text-xs leading-relaxed text-white/65">{{ $ds['desc'] }}</p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- FINAL CTA BANNER WITH 3D TRUCK --}}
+    <section class="bg-[#17130e] px-5 pt-16 pb-12 text-white sm:px-8 lg:px-10">
+        <div class="reveal mx-auto max-w-[1200px] overflow-hidden rounded-[30px] bg-[#1557d6] px-7 py-10 sm:px-12 sm:py-12">
+            <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+                <div class="max-w-xl">
+                    <p class="text-xs font-bold uppercase tracking-[.18em] text-[#f4c95d]">Mulai dari situasi lapangan</p>
+                    <h2 class="mt-3 text-3xl font-bold leading-tight sm:text-4xl">Lihat kebutuhan posko sekarang.</h2>
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="{{ route('peta') }}" class="rounded-full bg-white px-7 py-3.5 text-sm font-bold text-[#1557d6] shadow-md hover:bg-[#f4c95d] hover:text-[#17130e] transition-colors">
+                            Buka peta posko
+                        </a>
+                        <a href="{{ route('dashboard') }}" class="rounded-full border border-white/40 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/15 transition-colors">
+                            Masuk dasbor
+                        </a>
+                    </div>
+                </div>
+
+                <div class="mini-truck-wrap self-center lg:self-auto" aria-hidden="true">
+                    <div class="truck-body-bob">
+                        <div class="truck-ground-shadow"></div>
+                        <img src="{{ asset('3d/truck.svg') }}" alt="" class="block h-full w-full">
+                        <img src="{{ asset('3d/wheel.svg') }}" alt="" class="truck-wheel truck-wheel-rear">
+                        <img src="{{ asset('3d/wheel.svg') }}" alt="" class="truck-wheel truck-wheel-front">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Minimal Footer --}}
+        <footer class="mx-auto mt-10 flex max-w-[1200px] flex-col gap-4 border-t border-white/10 pt-6 text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between">
+            <p>SALUR.AI · PADECO 2026 (Tema 01: Produktivitas &amp; Bisnis Sosial). Sesi ini menggunakan <strong class="text-white/85">DATA DEMO</strong>.</p>
+            <div class="flex flex-wrap items-center gap-5 font-semibold text-white/75">
+                <a href="{{ route('portal') }}" class="hover:text-[#f4c95d] transition-colors">Portal</a>
+                <a href="{{ route('peta') }}" class="hover:text-[#f4c95d] transition-colors">Peta Posko</a>
+                <a href="{{ route('laporan') }}" class="hover:text-[#f4c95d] transition-colors">Laporan Publik</a>
+                <a href="{{ route('dashboard') }}" class="hover:text-[#f4c95d] transition-colors">Operasional</a>
+            </div>
+        </footer>
     </section>
 </div>
 
 @push('scripts')
 <script>
 (() => {
- const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const stage=document.getElementById('hero-stage'),phone=document.getElementById('hero-phone');
- stage?.addEventListener('pointermove',(e)=>{
-   if(reduce)return; const r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-   phone.style.transform=`translate(-50%,-50%) scale(.98) rotateY(${-10+x*12}deg) rotateX(${3-y*8}deg) rotateZ(${2+x*3}deg)`;
- });
- stage?.addEventListener('pointerleave',()=>{if(!reduce)phone.style.transform='';});
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
- const story=document.getElementById('cerita'),progress=document.getElementById('story-progress'),title=document.getElementById('story-title'),copy=document.getElementById('story-copy'),device=document.getElementById('story-device'),o1=document.getElementById('orbit-one'),o2=document.getElementById('orbit-two');
- const truck=story?.querySelector('.story-truck-asset'),road=story?.querySelector('.story-road-asset');
- let ticking=false;
- const update=()=>{
-   const rect=story.getBoundingClientRect(),travel=story.offsetHeight-innerHeight,p=Math.max(0,Math.min(1,-rect.top/Math.max(travel,1)));
-   if (progress) progress.style.transform=`scaleX(${p})`;
-   if (device) { device.style.setProperty('--turn',`${-8+p*16}deg`); device.style.setProperty('--tilt',`${2-p*4}deg`); }
-   if (truck) truck.style.setProperty('--truck-x',`${18+p*64}%`);
-   if (road) road.style.transform=`translateX(calc(-50% + ${p*12}%))`;
-   if (o1) o1.style.transform=`rotate(${p*90}deg) scale(${1-p*.08})`;
-   if (o2) o2.style.transform=`rotate(${-p*130}deg) scale(${.92+p*.08})`;
-   if(p<.34){title.textContent='Temukan kebutuhan.';copy.textContent='Satu tampilan menghubungkan kebutuhan posko, stok tersedia, dan opsi tindak lanjut.'}
-   else if(p<.67){title.textContent='Pilih redistribusi.';copy.textContent='Surplus dicari lebih dulu sehingga bantuan bergerak tanpa membebani kas.'}
-   else{title.textContent='Tinjau bersama.';copy.textContent='Koordinator mendapatkan konteks yang cukup sebelum membuka eksekusi.'}
-   ticking=false;
- };
- addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}},{passive:true}); update();
+    // 1. Sticky navbar frosted transition
+    const nav = document.getElementById('landing-nav');
+    const syncNav = () => nav?.classList.toggle('scrolled', window.scrollY > 24);
+    window.addEventListener('scroll', syncNav, { passive: true });
+    syncNav();
 
- const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('in',e.isIntersecting)),{threshold:.18});
- document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+    // 2. Interactive 3D perspective tilt on maps
+    const bindTilt = (el, maxDeg = 6) => {
+        if (!el || reduce) return;
+        el.addEventListener('pointermove', (e) => {
+            const r = el.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            el.style.setProperty('--ry', `${px * maxDeg * 2}deg`);
+            el.style.setProperty('--rx', `${-py * maxDeg * 1.6}deg`);
+        });
+        el.addEventListener('pointerleave', () => {
+            el.style.setProperty('--ry', '-4deg');
+            el.style.setProperty('--rx', '4deg');
+        });
+    };
+    bindTilt(document.getElementById('hero-map-tilt'), 5);
+    bindTilt(document.getElementById('showcase-map-tilt'), 5);
+
+    // 3. Scroll-driven Story + Truck + Spinning Wheels + Full-bleed Road
+    const story = document.getElementById('cerita');
+    const progress = document.getElementById('story-progress');
+    const titleEl = document.getElementById('story-title');
+    const copyEl = document.getElementById('story-copy');
+    const truckEl = document.getElementById('story-truck');
+    const o1 = document.getElementById('orbit-one');
+    const o2 = document.getElementById('orbit-two');
+    const views = Array.from(document.querySelectorAll('.story-chapter-view'));
+    const pills = Array.from(document.querySelectorAll('[data-story-jump]'));
+
+    const chapters = [
+        {
+            title: 'Temukan kebutuhan.',
+            copy: 'Satu tampilan menghubungkan peta posko kritis, stok terverifikasi, dan kebutuhan paling mendesak di lapangan.'
+        },
+        {
+            title: 'Pilih redistribusi.',
+            copy: 'Surplus antar-posko diprioritaskan lebih dulu agar bantuan bergerak cepat tanpa membebani kas tunai.'
+        },
+        {
+            title: 'Tinjau bersama.',
+            copy: 'Koordinator memeriksa dampak dan konflik stok secara utuh sebelum menyetujui eksekusi pengiriman.'
+        }
+    ];
+
+    let activeChapter = -1;
+    const setChapter = (idx) => {
+        if (idx === activeChapter) return;
+        activeChapter = idx;
+        if (titleEl) titleEl.textContent = chapters[idx].title;
+        if (copyEl) copyEl.textContent = chapters[idx].copy;
+        views.forEach((v, i) => v.classList.toggle('active', i === idx));
+        pills.forEach((p, i) => p.classList.toggle('active', i === idx));
+    };
+
+    pills.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!story) return;
+            const targetP = parseFloat(btn.getAttribute('data-story-jump') || '0');
+            const travel = Math.max(1, story.offsetHeight - window.innerHeight);
+            const y = story.offsetTop + travel * targetP;
+            window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+        });
+    });
+
+    let rafPending = false;
+    const updateStory = () => {
+        rafPending = false;
+        if (!story) return;
+        const rect = story.getBoundingClientRect();
+        const travel = Math.max(1, story.offsetHeight - window.innerHeight);
+        const p = Math.max(0, Math.min(1, -rect.top / travel));
+
+        if (progress) progress.style.transform = `scaleX(${p})`;
+        if (truckEl) {
+            const xPct = 14 + p * 72; // Stays cleanly inside viewport (14% -> 86%)
+            truckEl.style.setProperty('--truck-x', `${xPct}%`);
+        }
+        if (o1 && !reduce) o1.style.transform = `rotate(${p * 75}deg) scale(${1 - p * 0.06})`;
+        if (o2 && !reduce) o2.style.transform = `rotate(${-p * 95}deg) scale(${0.94 + p * 0.08})`;
+
+        if (p < 0.34) setChapter(0);
+        else if (p < 0.68) setChapter(1);
+        else setChapter(2);
+    };
+
+    window.addEventListener('scroll', () => {
+        if (!rafPending) {
+            rafPending = true;
+            requestAnimationFrame(updateStory);
+        }
+    }, { passive: true });
+    updateStory();
+
+    // 4. Scroll Reveal Observer
+    const revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window && !reduce) {
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in');
+                    io.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.14 });
+        revealEls.forEach((el) => io.observe(el));
+    } else {
+        revealEls.forEach((el) => el.classList.add('in'));
+    }
+
+    // 5. KPI Count-Up Animation
+    if (!reduce) {
+        document.querySelectorAll('[data-count]').forEach((el) => {
+            const target = parseInt(el.getAttribute('data-count') || '0', 10);
+            if (!target || isNaN(target)) return;
+            const duration = 900;
+            const start = performance.now();
+            const tick = (now) => {
+                const t = Math.min(1, (now - start) / duration);
+                const eased = 1 - Math.pow(1 - t, 3);
+                el.textContent = String(Math.round(target * eased));
+                if (t < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+    }
 })();
 </script>
 @endpush
