@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Masuk') | SALUR.AI</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,6 +23,12 @@
         .auth-shell {
             border: 1px solid rgba(17, 24, 22, .08);
             box-shadow: 0 24px 64px -28px rgba(15, 76, 69, .30);
+        }
+        .salur-auth-header {
+            padding-top: calc(1.5rem + var(--salur-safe-top));
+        }
+        .salur-auth-footer {
+            padding-bottom: calc(1.5rem + var(--salur-safe-bottom));
         }
         .auth-visual {
             background:
@@ -93,7 +99,7 @@
     <div class="pointer-events-none fixed inset-0 auth-grain opacity-25"></div>
 
     {{-- Top Minimal Header --}}
-    <header class="relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 sm:px-8 pt-6 pb-4">
+    <header class="salur-auth-header relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 sm:px-8 pb-4">
         <a href="{{ route('home') }}" class="inline-flex items-center" aria-label="SALUR.AI, kembali ke beranda">
             <x-brand-logo size="lg" :show-subtitle="false" />
         </a>
@@ -172,7 +178,7 @@
         </div>
     </main>
 
-    <footer class="relative z-10 pb-6 text-center text-[11px] text-[#5F6E69] px-4">
+    <footer class="salur-auth-footer relative z-10 text-center text-[11px] text-[#5F6E69] px-4">
         SALUR.AI · PADECO 2026. Data operasional di aplikasi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.
     </footer>
 

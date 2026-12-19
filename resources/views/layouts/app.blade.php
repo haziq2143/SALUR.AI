@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SALUR.AI') | SALUR.AI</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -252,7 +252,7 @@
 
     {{-- Mobile Bottom Navigation: 01 Liquid Glass (5 slots: 4 primary links + drawer toggle) --}}
     @if (($activeNav ?? '') !== 'landing')
-    <div class="no-print lg:hidden salur-mobile-bottom-offset fixed bottom-0 inset-x-0 z-[1050] pointer-events-none px-3">
+    <div class="no-print lg:hidden salur-mobile-bottom-offset fixed inset-x-0 z-[1050] pointer-events-none px-3">
         <nav id="mobile-expand-nav"
              aria-label="Navigasi bawah seluler"
              class="salur-liquid-dock pointer-events-auto relative mx-auto max-w-md rounded-full p-1.5 grid grid-cols-5 items-stretch gap-1">
@@ -304,7 +304,7 @@
 
     {{-- Mobile Full Drawer (Smooth Slide, always above Leaflet) --}}
     <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-[1100] bg-[#111816]/35 backdrop-blur-[2px]"></div>
-    <aside id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" aria-hidden="true" class="hidden fixed top-0 right-0 bottom-0 z-[1200] w-72 max-w-[85vw] bg-white shadow-[0_0_40px_rgba(17,24,22,0.18)] flex flex-col">
+    <aside id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" aria-hidden="true" class="salur-mobile-drawer hidden fixed top-0 right-0 bottom-0 z-[1200] w-72 max-w-[85vw] bg-white shadow-[0_0_40px_rgba(17,24,22,0.18)] flex flex-col">
         <div class="px-4 py-3.5 border-b border-[#E2E7E5] flex items-center justify-between">
             <span id="mobile-drawer-title" class="font-semibold text-sm text-[#111816]">Menu SALUR.AI</span>
             <button type="button" id="mobile-menu-close" aria-label="Tutup menu" class="w-10 h-10 inline-flex items-center justify-center rounded-[10px] hover:bg-[#EEF1F0] transition-colors">

@@ -90,6 +90,8 @@ body { overflow-x: clip; }
     background: #f7f4ed;
     color: #111816;
     overflow-x: clip;
+    padding-top: var(--salur-safe-top);
+    padding-bottom: var(--salur-safe-bottom);
     font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -98,7 +100,10 @@ body { overflow-x: clip; }
     position: fixed;
     inset: 0 0 auto;
     z-index: 60;
-    height: 76px;
+    height: calc(76px + var(--salur-safe-top));
+    padding-top: var(--salur-safe-top);
+    padding-left: var(--salur-safe-left);
+    padding-right: var(--salur-safe-right);
     transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
     border-bottom: 1px solid transparent;
 }
@@ -145,7 +150,7 @@ body { overflow-x: clip; }
 #katalog,
 #peta-3d,
 #jejak {
-    scroll-margin-top: 88px;
+    scroll-margin-top: calc(88px + var(--salur-safe-top));
 }
 
 .landing .story-panel :focus-visible,

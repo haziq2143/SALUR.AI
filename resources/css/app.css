@@ -87,6 +87,14 @@
     --radius-lg: 18px;
 }
 
+:root {
+    --salur-safe-top: env(safe-area-inset-top, 0px);
+    --salur-safe-right: env(safe-area-inset-right, 0px);
+    --salur-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --salur-safe-left: env(safe-area-inset-left, 0px);
+    --salur-mobile-dock-gap: max(24px, calc(var(--salur-safe-bottom) + 12px));
+}
+
 @layer base {
     html {
         scroll-behavior: smooth;
@@ -98,6 +106,8 @@
         color: var(--color-ink);
         font-family: var(--font-sans);
         overflow-x: clip;
+        padding-left: var(--salur-safe-left);
+        padding-right: var(--salur-safe-right);
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
     }
@@ -804,16 +814,22 @@
 
 /* Mobile Bottom Navigation: 01 Liquid Glass floating 5-tab bar */
 .salur-mobile-bottom-offset {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    bottom: var(--salur-mobile-dock-gap);
+}
+
+.salur-mobile-drawer {
+    padding-top: var(--salur-safe-top);
+    padding-right: var(--salur-safe-right);
+    padding-bottom: var(--salur-safe-bottom);
 }
 
 @media (max-width: 1023.98px) {
     .salur-mobile-safe-pb {
-        padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(var(--salur-mobile-dock-gap) + 5.25rem);
     }
 
     .salur-mobile-toast-offset {
-        bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(var(--salur-mobile-dock-gap) + 5.25rem);
     }
 }
 
