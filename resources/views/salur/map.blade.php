@@ -8,6 +8,10 @@
 @endpush
 
 @section('header_actions')
+    <button type="button" id="btn-refresh-map" class="btn-secondary text-xs min-h-[36px]">
+        <x-icon name="refresh-cw" class="w-3.5 h-3.5" />
+        <span>Segarkan</span>
+    </button>
     <div class="inline-flex rounded-[6px] border border-[#C9D2CF] bg-white p-0.5" role="group" aria-label="Pilih mode tampilan peta">
         <button type="button" id="btn-mode-map" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-[#0F4C45] text-white">Peta Interaktif</button>
         <button type="button" id="btn-mode-list" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold text-[#46544F] hover:bg-[#EEF1F0]">Mode Daftar Posko</button>
@@ -39,12 +43,18 @@
         <p>
             Garis putus-putus antar-posko hanya menggambarkan <strong>relasi redistribusi logistik</strong> (jarak garis lurus Haversine), <strong>bukan rute jalan aman</strong>.
         </p>
-        @if ($activeRole === 'DONOR')
-            <span class="inline-flex items-center gap-1 text-[#0F4C45] font-medium">
-                <x-icon name="lock" class="w-3.5 h-3.5" />
-                Detail kelompok rentan disembunyikan untuk peran Donatur.
+        <div class="flex flex-wrap items-center gap-3">
+            <span id="map-live-status" class="inline-flex items-center gap-1.5 font-medium text-[#047857]" aria-live="polite">
+                <span class="w-2 h-2 rounded-full bg-[#10B981]" aria-hidden="true"></span>
+                <span id="map-sync-text">Sinkron otomatis 15 dtk · {{ $updatedAtWib ?? now()->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB' }}</span>
             </span>
-        @endif
+            @if ($activeRole === 'DONOR')
+                <span class="inline-flex items-center gap-1 text-[#0F4C45] font-medium">
+                    <x-icon name="lock" class="w-3.5 h-3.5" />
+                    Detail kelompok rentan disembunyikan untuk peran Donatur.
+                </span>
+            @endif
+        </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -100,9 +110,13 @@
                         <span class="font-medium text-[#111816] text-right" id="insp-vuln">-</span>
                     </div>
                 @endif
-                <div class="flex justify-between">
+                <div class="flex justify-between items-center gap-2">
                     <span class="text-[#5F6E69]">Koordinat</span>
                     <span class="font-mono text-[11px] text-[#46544F]" id="insp-coords">-</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" id="btn-focus-posko" class="text-[11px] font-semibold text-[#0F4C45] hover:underline">Fokus di Peta</button>
+                    <a id="insp-osm-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#1D4ED8] hover:underline">Buka di OpenStreetMap</a>
                 </div>
             </div>
 
@@ -130,8 +144,8 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         (() => {
-            const poskos = @json($poskos);
-            const transfers = @json($transfers);
+            let poskos = @json($poskos);
+            let transfers = @json($transfers);
             const isDonor = @json($activeRole === 'DONOR');
 
             let selectedItemFilter = 'ALL';
@@ -139,6 +153,8 @@
             let mapInstance = null;
             let markerLayer = null;
             let transferLayer = null;
+            let hasFittedOnce = false;
+            let isRefreshing = false;
 
             const statusMeta = (status) => {
                 const table = {
@@ -159,6 +175,29 @@
 
             const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
+            const renderFallbackList = () => {
+                const listEl = document.getElementById('posko-fallback-list');
+                if (!listEl) return;
+                listEl.innerHTML = poskos.map((p) => {
+                    const eff = effectiveStatus(p);
+                    const sm = statusMeta(eff);
+                    return `
+                        <li>
+                            <button type="button" data-select-posko="${p.id}" class="w-full text-left px-5 py-4 hover:bg-[#F7F8F7] transition-colors flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <p class="font-semibold text-sm text-[#111816]">${esc(p.name)}</p>
+                                    <p class="text-xs text-[#5F6E69]">${esc(p.address_label)} (${p.headcount_kk} KK)</p>
+                                </div>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] border text-xs font-semibold" style="background:${sm.bg};border-color:${sm.border};color:${sm.text}">${esc(eff)}</span>
+                            </button>
+                        </li>
+                    `;
+                }).join('');
+                listEl.querySelectorAll('[data-select-posko]').forEach((btn) => {
+                    btn.addEventListener('click', () => renderInspector(btn.getAttribute('data-select-posko')));
+                });
+            };
+
             const renderInspector = (poskoId) => {
                 const p = poskos.find((x) => Number(x.id) === Number(poskoId));
                 if (!p) return;
@@ -177,8 +216,18 @@
                 if (!isDonor && document.getElementById('insp-vuln')) {
                     document.getElementById('insp-vuln').textContent = p.vulnerable_groups || 'Tidak tercatat';
                 }
+                const hasCoords = p.latitude !== null && p.longitude !== null;
                 document.getElementById('insp-coords').textContent =
-                    p.latitude !== null && p.longitude !== null ? `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}` : 'Belum ada koordinat';
+                    hasCoords ? `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}` : 'Belum ada koordinat';
+                const osmLink = document.getElementById('insp-osm-link');
+                if (osmLink) {
+                    if (hasCoords) {
+                        osmLink.href = `https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=16/${p.latitude}/${p.longitude}`;
+                        osmLink.classList.remove('hidden');
+                    } else {
+                        osmLink.classList.add('hidden');
+                    }
+                }
 
                 const itemsToShow = selectedItemFilter === 'ALL'
                     ? p.items
@@ -216,7 +265,7 @@
                 }).join('');
             };
 
-            const renderMarkers = () => {
+            const renderMarkers = (fitBounds = false) => {
                 if (!mapInstance || !markerLayer) return;
                 markerLayer.clearLayers();
                 transferLayer.clearLayers();
@@ -237,21 +286,71 @@
                     bounds.push([p.latitude, p.longitude]);
                 });
 
-                transfers.forEach((t) => {
+                const filteredTransfers = selectedItemFilter === 'ALL'
+                    ? transfers
+                    : transfers.filter((t) => String(t.catalog_item_id) === String(selectedItemFilter));
+
+                filteredTransfers.forEach((t) => {
                     const line = L.polyline([[t.from_lat, t.from_lng], [t.to_lat, t.to_lng]], {
                         color: t.decision === 'EXECUTED' ? '#047857' : '#0F4C45',
                         weight: 2.5,
                         dashArray: '6, 8',
                         opacity: 0.85,
                     }).addTo(transferLayer);
+                    const distText = t.distance_km !== null && t.distance_km !== undefined
+                        ? ` (${String(t.distance_km).replace('.', ',')} km)`
+                        : '';
                     line.bindTooltip(
-                        `${t.item}: ${t.qty} ${t.unit} (${t.from_name} ke ${t.to_name}) · Relasi logistik, bukan rute jalan aman`,
+                        `${t.item}: ${t.qty} ${t.unit} (${t.from_name} ke ${t.to_name}${distText}) · Relasi logistik, bukan rute jalan aman`,
                         { sticky: true }
                     );
                 });
 
-                if (bounds.length > 0) {
+                if (fitBounds && bounds.length > 0 && !hasFittedOnce) {
                     mapInstance.fitBounds(bounds, { padding: [55, 55], maxZoom: 14 });
+                    hasFittedOnce = true;
+                }
+            };
+
+            const setSyncStatus = (text, ok = true) => {
+                const wrap = document.getElementById('map-live-status');
+                const label = document.getElementById('map-sync-text');
+                if (!wrap || !label) return;
+                label.textContent = text;
+                wrap.classList.toggle('text-[#047857]', ok);
+                wrap.classList.toggle('text-[#B45309]', !ok);
+                const dot = wrap.querySelector('span:first-child');
+                if (dot) {
+                    dot.classList.toggle('bg-[#10B981]', ok);
+                    dot.classList.toggle('bg-[#F59E0B]', !ok);
+                }
+            };
+
+            const fetchLiveData = async (manual = false) => {
+                if (isRefreshing) return;
+                isRefreshing = true;
+                const refreshBtn = document.getElementById('btn-refresh-map');
+                if (manual && refreshBtn) refreshBtn.disabled = true;
+
+                try {
+                    const data = await window.SalurApp.apiFetch('/api/map/live');
+                    poskos = data.poskos || [];
+                    transfers = data.transfers || [];
+                    renderMarkers(false);
+                    renderFallbackList();
+                    if (selectedPoskoId && poskos.some((p) => Number(p.id) === Number(selectedPoskoId))) {
+                        renderInspector(selectedPoskoId);
+                    } else if (poskos.length > 0) {
+                        renderInspector(poskos[0].id);
+                    }
+                    setSyncStatus(`Sinkron otomatis 15 dtk · ${data.updated_at_wib || ''}`, true);
+                    if (manual) window.SalurApp.showToast('Data peta berhasil disegarkan.', 'success');
+                } catch {
+                    setSyncStatus('Gagal sinkronisasi otomatis (periksa koneksi / server)', false);
+                    if (manual) window.SalurApp.showToast('Gagal mengambil data peta terbaru.', 'error');
+                } finally {
+                    isRefreshing = false;
+                    if (manual && refreshBtn) refreshBtn.disabled = false;
                 }
             };
 
@@ -282,10 +381,15 @@
 
             btnMap.addEventListener('click', () => setMode('map'));
             btnList.addEventListener('click', () => setMode('list'));
-
-            document.querySelectorAll('[data-select-posko]').forEach((btn) => {
-                btn.addEventListener('click', () => renderInspector(btn.getAttribute('data-select-posko')));
+            document.getElementById('btn-refresh-map')?.addEventListener('click', () => fetchLiveData(true));
+            document.getElementById('btn-focus-posko')?.addEventListener('click', () => {
+                const p = poskos.find((x) => Number(x.id) === Number(selectedPoskoId));
+                if (!p || p.latitude === null || p.longitude === null) return;
+                setMode('map');
+                window.setTimeout(() => mapInstance?.setView([p.latitude, p.longitude], 15), 140);
             });
+
+            renderFallbackList();
 
             // Filter chips
             document.querySelectorAll('.filter-chip').forEach((chip) => {
@@ -297,15 +401,16 @@
                     });
                     chip.classList.add('bg-[#0F4C45]', 'border-[#0F4C45]', 'text-white');
                     chip.classList.remove('bg-white', 'border-[#C9D2CF]', 'text-[#46544F]');
-                    renderMarkers();
+                    renderMarkers(false);
+                    renderFallbackList();
                     if (selectedPoskoId) renderInspector(selectedPoskoId);
                 });
             });
 
-            // Init Leaflet with safe fallback
+            // Init Leaflet centered on Kota Cilegon, Banten with safe fallback
             if (typeof L !== 'undefined') {
                 try {
-                    mapInstance = L.map('salur-map', { zoomControl: true }).setView([-6.2088, 106.8456], 12);
+                    mapInstance = L.map('salur-map', { zoomControl: true }).setView([-6.0101, 106.0399], 13);
                     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         maxZoom: 18,
                         attribution: '&copy; OpenStreetMap contributors',
@@ -320,7 +425,7 @@
                     tiles.addTo(mapInstance);
                     markerLayer = L.layerGroup().addTo(mapInstance);
                     transferLayer = L.layerGroup().addTo(mapInstance);
-                    renderMarkers();
+                    renderMarkers(true);
                 } catch {
                     document.getElementById('leaflet-map-fallback').classList.remove('hidden');
                     setMode('list');
@@ -331,6 +436,14 @@
             }
 
             if (selectedPoskoId) renderInspector(selectedPoskoId);
+
+            // Real-time polling every 15 seconds while tab is visible
+            window.setInterval(() => {
+                if (!document.hidden) fetchLiveData(false);
+            }, 15000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) fetchLiveData(false);
+            });
         })();
     </script>
 @endpush

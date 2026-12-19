@@ -140,7 +140,14 @@ class PageController extends Controller
         if ($latestPlan) {
             foreach ($latestPlan->items->where('allocation_type', 'REDISTRIBUTION')->whereIn('decision', ['PENDING', 'APPROVED', 'EXECUTED']) as $t) {
                 if ($t->sourcePosko?->latitude !== null && $t->targetPosko?->latitude !== null) {
+                    $distKm = $this->calc->haversineKm(
+                        $t->sourcePosko->latitude,
+                        $t->sourcePosko->longitude,
+                        $t->targetPosko->latitude,
+                        $t->targetPosko->longitude
+                    );
                     $transfers[] = [
+                        'catalog_item_id' => $t->catalog_item_id,
                         'from_lat' => $t->sourcePosko->latitude,
                         'from_lng' => $t->sourcePosko->longitude,
                         'from_name' => $t->sourcePosko->name,
@@ -151,6 +158,7 @@ class PageController extends Controller
                         'unit' => $t->catalogItem->base_unit,
                         'qty' => $t->approved_qty ?? $t->suggested_qty,
                         'decision' => $t->decision,
+                        'distance_km' => is_finite($distKm) ? round($distKm, 1) : null,
                     ];
                 }
             }
@@ -165,6 +173,7 @@ class PageController extends Controller
             'poskos' => $publicSafePoskos,
             'catalog' => $catalog,
             'transfers' => $transfers,
+            'updatedAtWib' => now()->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB',
         ]));
     }
 
