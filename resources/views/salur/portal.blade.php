@@ -8,6 +8,8 @@
         html { scroll-behavior: smooth; }
         .landing-shell { position:relative; background:#f7f4ed; color:#17130e; overflow:clip; }
         .landing-nav { position:absolute; inset:0 0 auto 0; z-index:20; height:88px; }
+        #demo-mode-banner { display:none !important; }
+        body { overflow-x:hidden; }
         .landing-card { border:1px solid rgba(23,19,14,.08); box-shadow:0 28px 80px rgba(43,35,24,.13); }
         .blue-panel { background:#1557d6; }
         .phone-shell { filter:drop-shadow(0 30px 28px rgba(23,19,14,.22)); }
@@ -35,14 +37,14 @@
         <a href="{{ route('peta') }}" class="rounded-full bg-[#17130e] px-5 py-2.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5">Lihat posko</a>
     </nav>
 
-    <section class="relative min-h-[760px] lg:min-h-screen flex items-center px-5 sm:px-8 lg:px-12 pt-28 pb-14">
+    <section class="relative min-h-[760px] md:min-h-screen flex items-center px-5 sm:px-8 lg:px-12 pt-24 pb-14">
         <div class="absolute inset-0 landing-grain opacity-30 pointer-events-none"></div>
-        <div class="landing-card relative mx-auto grid w-full max-w-[1180px] overflow-hidden rounded-[28px] bg-[#fffdf7] lg:grid-cols-[52%_48%]">
-            <div class="relative z-10 flex min-h-[500px] flex-col justify-center px-7 py-12 sm:px-12 lg:px-16">
+        <div class="landing-card relative mx-auto grid w-full max-w-[1180px] overflow-hidden rounded-[28px] bg-[#fffdf7] md:grid-cols-[52%_48%]">
+            <div class="relative z-10 flex min-h-[500px] flex-col justify-center px-7 py-12 sm:px-12 md:px-10 lg:px-16">
                 <p class="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-[#1557d6]">
                     <span class="h-px w-8 bg-[#1557d6]"></span> Koordinasi bantuan yang tepat
                 </p>
-                <h1 class="max-w-[650px] text-[44px] font-bold leading-[0.94] tracking-[-0.045em] sm:text-[64px] lg:text-[76px]">
+                <h1 class="max-w-[650px] text-[44px] font-bold leading-[0.94] tracking-[-0.045em] sm:text-[64px] md:text-[48px] lg:text-[76px]">
                     Bantuan Tepat.<br>
                     <span class="italic font-medium">Tanpa Salah Sasaran.</span>
                 </h1>
@@ -58,7 +60,7 @@
             <div id="hero-device" class="relative min-h-[520px] overflow-hidden bg-[#dfe2df]">
                 <div class="absolute inset-0 bg-[radial-gradient(circle_at_55%_38%,#ffffff_0%,#eef1ef_45%,#d7dcda_100%)]"></div>
                 <div class="absolute left-[10%] top-[13%] h-20 w-20 rounded-full border border-[#1557d6]/30"></div>
-                <div class="phone-shell absolute left-1/2 top-1/2 w-[250px] -translate-x-1/2 -translate-y-[48%] rotate-[2deg] sm:w-[280px]">
+                <div class="phone-shell absolute left-1/2 top-[52%] w-[230px] -translate-x-1/2 -translate-y-1/2 rotate-[2deg] md:w-[250px] lg:w-[280px]">
                     <div class="rounded-[38px] border-[7px] border-[#17130e] bg-white p-2 shadow-2xl">
                         <div class="relative h-[500px] overflow-hidden rounded-[30px] bg-[#f4f7f6]">
                             <div class="mx-auto mt-2 h-5 w-24 rounded-full bg-[#17130e]"></div>
@@ -97,7 +99,7 @@
         <div class="sticky top-0 h-screen overflow-hidden">
             <div class="absolute inset-x-0 top-0 h-1 bg-white/10"><div id="story-progress" class="scene-progress h-full w-full scale-x-0 bg-[#f4c95d]"></div></div>
             <div class="mx-auto flex h-full max-w-[1180px] items-center px-5 sm:px-8 lg:px-12">
-                <div class="grid w-full gap-10 lg:grid-cols-[42%_58%] items-center">
+                <div class="grid w-full gap-10 md:grid-cols-[42%_58%] items-center">
                     <div class="relative z-10">
                         <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#f4c95d]">Satu alur, keputusan jelas</p>
                         <h2 id="story-title" class="mt-5 text-5xl font-bold leading-[0.95] tracking-[-0.04em] sm:text-6xl">Tahu mana yang kurang.</h2>
@@ -119,7 +121,7 @@
 
     <section id="cara" class="bg-[#fffdf7] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
         <div class="mx-auto max-w-[1180px]">
-            <div class="reveal grid gap-10 lg:grid-cols-[38%_62%]">
+            <div class="reveal grid gap-10 md:grid-cols-[38%_62%]">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#1557d6]">Cara kerja</p>
                     <h2 class="mt-4 text-5xl font-bold leading-[.95] tracking-[-0.04em]">Bantuan bergerak dengan alasan.</h2>
@@ -171,12 +173,7 @@
         }
     };
 
-    const setHero = () => {
-        if (!heroDevice || reduceMotion) return;
-        const rect = heroDevice.getBoundingClientRect();
-        const p = Math.max(0, Math.min(1, 1 - rect.top / window.innerHeight));
-        phone.style.transform = `translate(-50%, -48%) rotate(${2 - p * 5}deg) scale(${1 + p * .05})`;
-    };
+    const setHero = () => {};
 
     let ticking = false;
     const onScroll = () => {

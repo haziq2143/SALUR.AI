@@ -15,7 +15,7 @@
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
     {{-- Demo Mode Banner --}}
-    <div class="bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
+    <div id="demo-mode-banner" class="bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-semibold">
                 <x-icon name="alert-circle" class="w-4 h-4 shrink-0 text-[#C2410C]" />
