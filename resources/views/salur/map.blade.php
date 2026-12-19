@@ -458,6 +458,7 @@
 
             if (selectedPoskoId) renderInspector(selectedPoskoId);
 
+            // Real-time polling every 15 seconds while tab is visible
             window.setInterval(() => {
                 if (!document.hidden) fetchLiveData(false);
             }, 15000);
