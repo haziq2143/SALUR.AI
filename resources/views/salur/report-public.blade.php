@@ -4,8 +4,14 @@
 @section('page_title', 'Laporan Transparansi Publik')
 
 @section('header_actions')
+    @if ($report)
+        <button type="button" onclick="window.print()" class="btn-secondary text-xs min-h-[36px] no-print">
+            <x-icon name="printer" class="w-3.5 h-3.5" />
+            <span>Cetak / PDF</span>
+        </button>
+    @endif
     @if ($versions->isNotEmpty())
-        <form method="GET" action="{{ route('laporan') }}" class="flex items-center gap-2">
+        <form method="GET" action="{{ route('laporan') }}" class="flex items-center gap-2 no-print">
             <label for="version-select" class="text-xs font-medium text-[#5F6E69]">Versi:</label>
             <select id="version-select" name="version" onchange="this.form.submit()" class="field-input py-1.5 min-h-[36px] text-xs w-auto">
                 @foreach ($versions as $v)
@@ -52,16 +58,25 @@
             </div>
         </section>
 
-        {{-- Canonical SHA-256 Hash Card --}}
-        <section class="surface-card p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="min-w-0">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Hash Integritas Kanonis (SHA-256)</p>
-                <p class="font-mono text-xs text-[#111816] break-all mt-0.5">{{ $report->snapshot_hash }}</p>
+        {{-- Canonical SHA-256 Hash Card + Client-Side Verification --}}
+        <section class="surface-card p-4 mb-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Hash Integritas Kanonis (SHA-256)</p>
+                    <p id="expected-hash" class="font-mono text-xs text-[#111816] break-all mt-0.5">{{ $report->snapshot_hash }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0 no-print">
+                    <button type="button" id="btn-verify-hash" class="btn-primary text-xs min-h-[36px]">
+                        <x-icon name="shield-check" class="w-3.5 h-3.5" />
+                        <span>Cek Integritas</span>
+                    </button>
+                    <button type="button" data-copy-text="{{ $report->snapshot_hash }}" class="btn-secondary text-xs min-h-[36px]">
+                        <x-icon name="copy" class="w-3.5 h-3.5" />
+                        <span>Salin Hash</span>
+                    </button>
+                </div>
             </div>
-            <button type="button" data-copy-text="{{ $report->snapshot_hash }}" class="btn-secondary text-xs shrink-0">
-                <x-icon name="copy" class="w-3.5 h-3.5" />
-                <span>Salin Hash</span>
-            </button>
+            <div id="hash-verify-result" class="hidden rounded-[8px] border px-3 py-2 text-xs font-medium" role="status"></div>
         </section>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -148,3 +163,58 @@
         </div>
     @endif
 @endsection
+
+@if ($report)
+    @php
+        $verifyPayload = [
+            'campaign_id' => $report->campaign_id,
+            'version_no' => $report->version_no,
+            'published_at' => $report->published_at?->utc()->toIso8601String(),
+            'approved_by' => $report->approved_by,
+            'snapshot_json' => $report->snapshot_json,
+        ];
+    @endphp
+    @push('scripts')
+        <script>
+            (() => {
+                const payload = @json($verifyPayload);
+                const expected = @json($report->snapshot_hash);
+
+                const sortKeys = (val) => {
+                    if (Array.isArray(val)) return val.map(sortKeys);
+                    if (val !== null && typeof val === 'object') {
+                        const out = {};
+                        Object.keys(val).sort().forEach((k) => {
+                            out[k] = sortKeys(val[k]);
+                        });
+                        return out;
+                    }
+                    return val;
+                };
+
+                document.getElementById('btn-verify-hash')?.addEventListener('click', async () => {
+                    const box = document.getElementById('hash-verify-result');
+                    if (!window.crypto?.subtle) {
+                        box.className = 'rounded-[8px] border border-[#FCD34D] bg-[#FFFBEB] text-[#B45309] px-3 py-2 text-xs font-medium';
+                        box.textContent = 'Browser ini tidak mengizinkan Web Crypto API di konteks non-HTTPS.';
+                        return;
+                    }
+
+                    const canonical = JSON.stringify(sortKeys(payload));
+                    const bytes = new TextEncoder().encode(canonical);
+                    const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+                    const computed = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+                    if (computed === expected) {
+                        window.SalurApp.setButtonSuccess(document.getElementById('btn-verify-hash'), 'Cocok', 2400);
+                        box.className = 'rounded-[8px] border border-[#6EE7B7] bg-[#ECFDF5] text-[#047857] px-3 py-2 text-xs font-medium';
+                        box.textContent = `Cocok. Hash dihitung ulang di browser: ${computed.slice(0, 16)}... sama persis dengan hash snapshot server.`;
+                    } else {
+                        box.className = 'rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C] px-3 py-2 text-xs font-medium';
+                        box.textContent = `Tidak cocok. Hasil browser: ${computed.slice(0, 16)}... berbeda dari hash tersimpan (${String(expected).slice(0, 16)}...).`;
+                    }
+                });
+            })();
+        </script>
+    @endpush
+@endif

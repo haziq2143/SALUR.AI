@@ -62,10 +62,117 @@ function formatRupiah(amount) {
     return 'Rp ' + Math.round(n).toLocaleString('id-ID');
 }
 
+function confirmDialog({
+    title = 'Konfirmasi Tindakan',
+    message = 'Apakah Anda yakin ingin melanjutkan?',
+    confirmText = 'Lanjutkan',
+    cancelText = 'Batal',
+    variant = 'primary',
+    showInput = false,
+    inputLabel = 'Alasan / Catatan',
+    inputPlaceholder = 'Tulis alasan singkat...',
+    inputDefault = '',
+} = {}) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('salur-confirm-modal');
+        if (!modal) {
+            resolve({ confirmed: window.confirm(message), value: inputDefault });
+            return;
+        }
+
+        const titleEl = document.getElementById('scm-title');
+        const msgEl = document.getElementById('scm-message');
+        const inputWrap = document.getElementById('scm-input-wrap');
+        const inputLabelEl = document.getElementById('scm-input-label');
+        const inputEl = document.getElementById('scm-input');
+        const okBtn = document.getElementById('scm-confirm-btn');
+        const cancelBtn = document.getElementById('scm-cancel-btn');
+        const closeBtn = document.getElementById('scm-close-btn');
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = confirmText;
+        cancelBtn.textContent = cancelText;
+
+        okBtn.className = variant === 'danger'
+            ? 'inline-flex items-center justify-center rounded-[6px] px-4 py-2 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] min-h-[38px]'
+            : (variant === 'hitl' ? 'btn-hitl text-xs min-h-[38px]' : 'btn-primary text-xs min-h-[38px]');
+
+        if (showInput) {
+            inputWrap.classList.remove('hidden');
+            inputLabelEl.textContent = inputLabel;
+            inputEl.placeholder = inputPlaceholder;
+            inputEl.value = inputDefault;
+        } else {
+            inputWrap.classList.add('hidden');
+            inputEl.value = '';
+        }
+
+        const cleanup = (result) => {
+            modal.classList.add('hidden');
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            closeBtn.removeEventListener('click', onCancel);
+            document.removeEventListener('keydown', onKey);
+            resolve(result);
+        };
+
+        const onOk = () => cleanup({ confirmed: true, value: inputEl.value.trim() });
+        const onCancel = () => cleanup({ confirmed: false, value: null });
+        const onKey = (e) => {
+            if (e.key === 'Escape') onCancel();
+        };
+
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        closeBtn.addEventListener('click', onCancel);
+        document.addEventListener('keydown', onKey);
+
+        modal.classList.remove('hidden');
+        window.setTimeout(() => (showInput ? inputEl.focus() : okBtn.focus()), 20);
+    });
+}
+
+function setButtonProgress(btn, label = 'Memproses...') {
+    if (!btn) return () => {};
+    const prevHtml = btn.innerHTML;
+    const prevDisabled = btn.disabled;
+    btn.disabled = true;
+    btn.classList.add('btn-progress-active');
+    btn.innerHTML = `<span class="relative z-[2]">${label}</span>`;
+
+    return () => {
+        btn.classList.remove('btn-progress-active');
+        btn.innerHTML = prevHtml;
+        btn.disabled = prevDisabled;
+    };
+}
+
+function setButtonSuccess(btn, label = 'Selesai', resetAfterMs = 0) {
+    if (!btn) return;
+    const prevHtml = btn.innerHTML;
+    const prevDisabled = btn.disabled;
+    btn.classList.remove('btn-progress-active');
+    btn.classList.add('btn-success-state');
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="salur-check-pop w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>${label}</span>`;
+
+    if (resetAfterMs > 0) {
+        window.setTimeout(() => {
+            btn.classList.remove('btn-success-state');
+            btn.innerHTML = prevHtml;
+            btn.disabled = prevDisabled;
+        }, resetAfterMs);
+    }
+}
+
 window.SalurApp = {
     apiFetch,
     showToast,
     formatRupiah,
+    confirmDialog,
+    setButtonProgress,
+    setButtonSuccess,
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -89,13 +196,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Reset Demo button
+    // Reset Demo button (uses custom confirm dialog)
     const resetButtons = document.querySelectorAll('[data-reset-demo]');
     resetButtons.forEach((btn) => {
         btn.addEventListener('click', async () => {
-            const confirmed = window.confirm(
-                'Reset seluruh data simulasi sesi ini ke kondisi awal demo PADECO 2026? Perubahan di sesi Anda akan hilang.'
-            );
+            const { confirmed } = await confirmDialog({
+                title: 'Reset Data Demo?',
+                message: 'Seluruh data simulasi pada sesi browser ini akan dikembalikan ke kondisi awal PADECO 2026 (termasuk titik posko Kota Cilegon dan saldo Rp 2.000.000).',
+                confirmText: 'Ya, Reset Sekarang',
+                variant: 'danger',
+            });
             if (!confirmed) return;
 
             btn.disabled = true;
@@ -110,25 +220,104 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Mobile drawer toggle
+    // Desktop Icon Rail Sidebar Toggle (default: slim 68px rail, expands smoothly to 248px)
+    const railToggle = document.getElementById('sidebar-rail-toggle');
+    if (railToggle) {
+        const syncRailAria = () => {
+            const expanded = document.documentElement.getAttribute('data-sidebar-expanded') === 'true';
+            railToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            railToggle.setAttribute('aria-label', expanded ? 'Perkecil navigasi samping ke mode ikon' : 'Lebarkan navigasi samping');
+        };
+        syncRailAria();
+
+        railToggle.addEventListener('click', () => {
+            const isExpanded = document.documentElement.getAttribute('data-sidebar-expanded') === 'true';
+            if (isExpanded) {
+                document.documentElement.removeAttribute('data-sidebar-expanded');
+                try { window.localStorage.setItem('salur_sidebar_expanded', '0'); } catch {}
+            } else {
+                document.documentElement.setAttribute('data-sidebar-expanded', 'true');
+                try { window.localStorage.setItem('salur_sidebar_expanded', '1'); } catch {}
+            }
+            syncRailAria();
+            window.setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('salur:sidebar-toggled'));
+            }, 300);
+        });
+    }
+
+    // Mobile Bottom Nav: 03 Expand Pill smooth transition across taps & page loads
+    const mobNav = document.getElementById('mobile-expand-nav');
+    if (mobNav) {
+        const tabs = Array.from(mobNav.querySelectorAll('.salur-mob-tab'));
+        const activeTab = mobNav.querySelector('.salur-mob-tab.is-active');
+
+        // Animate expansion smoothly from previous tab on multi-page navigation
+        let prevTabId = null;
+        try {
+            prevTabId = window.sessionStorage.getItem('salur_mob_prev_tab');
+        } catch {}
+
+        if (activeTab && prevTabId && prevTabId !== activeTab.dataset.tabId) {
+            const prevTab = tabs.find((t) => t.dataset.tabId === prevTabId);
+            if (prevTab) {
+                activeTab.classList.remove('is-active');
+                prevTab.classList.add('is-active');
+                window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => {
+                        prevTab.classList.remove('is-active');
+                        activeTab.classList.add('is-active');
+                    });
+                });
+            }
+        }
+
+        if (activeTab) {
+            try { window.sessionStorage.setItem('salur_mob_prev_tab', activeTab.dataset.tabId); } catch {}
+        }
+
+        // Optimistically flip pill immediately on tap before browser loads next page
+        tabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                if (tab.classList.contains('is-active')) return;
+                tabs.forEach((t) => t.classList.remove('is-active'));
+                tab.classList.add('is-active');
+            });
+        });
+    }
+
+    // Mobile drawer smooth slide toggle
     const drawerBtn = document.getElementById('mobile-menu-toggle');
     const drawer = document.getElementById('mobile-nav-drawer');
     const drawerClose = document.getElementById('mobile-menu-close');
     const backdrop = document.getElementById('mobile-drawer-backdrop');
+    let drawerHideTimer = null;
 
     const closeDrawer = () => {
         if (!drawer || !backdrop) return;
-        drawer.classList.add('hidden');
-        backdrop.classList.add('hidden');
+        drawer.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
         drawerBtn?.setAttribute('aria-expanded', 'false');
+        window.clearTimeout(drawerHideTimer);
+        drawerHideTimer = window.setTimeout(() => {
+            drawer.classList.add('hidden');
+            backdrop.classList.add('hidden');
+        }, 230);
     };
 
     const openDrawer = () => {
         if (!drawer || !backdrop) return;
+        window.clearTimeout(drawerHideTimer);
         drawer.classList.remove('hidden');
         backdrop.classList.remove('hidden');
+        drawer.setAttribute('aria-hidden', 'false');
         drawerBtn?.setAttribute('aria-expanded', 'true');
-        drawerClose?.focus();
+        window.requestAnimationFrame(() => {
+            drawer.classList.add('is-open');
+            backdrop.classList.add('is-open');
+        });
+        window.setTimeout(() => drawerClose?.focus(), 40);
     };
 
     drawerBtn?.addEventListener('click', openDrawer);
@@ -147,12 +336,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Copy buttons (e.g. SHA-256 hash)
+    // Global tactile ripple on action buttons (respects prefers-reduced-motion)
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion) {
+        document.addEventListener('pointerdown', (e) => {
+            const btn = e.target.closest('.btn-primary, .btn-hitl, .btn-secondary, .btn-danger-outline');
+            if (!btn || btn.disabled) return;
+            const rect = btn.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height) * 1.9;
+            const ripple = document.createElement('span');
+            ripple.className = 'salur-ripple';
+            ripple.style.width = `${size}px`;
+            ripple.style.height = `${size}px`;
+            ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+            ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+            btn.appendChild(ripple);
+            window.setTimeout(() => ripple.remove(), 560);
+        });
+    }
+
+    // Copy buttons (e.g. SHA-256 hash) with Success Transition
     document.querySelectorAll('[data-copy-text]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const text = btn.getAttribute('data-copy-text') || '';
             try {
                 await navigator.clipboard.writeText(text);
+                setButtonSuccess(btn, 'Tersalin', 1800);
                 showToast('Teks berhasil disalin ke clipboard.', 'success');
             } catch {
                 showToast('Tidak dapat menyalin otomatis. Silakan salin manual.', 'warning');

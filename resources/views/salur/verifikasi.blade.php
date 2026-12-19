@@ -99,7 +99,7 @@
                                     <td class="px-3 py-2.5 text-right tabular-nums text-[#9A3412] font-semibold">{{ $it['reserved_qty'] }}</td>
                                     <td class="px-3 py-2.5 text-right tabular-nums font-bold text-[#111816]">{{ $it['stok_tersedia'] }}</td>
                                     <td class="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
-                                        <button type="button" data-save-opname="{{ $it['id'] }}" class="px-2.5 py-1.5 rounded-[6px] bg-[#0F4C45] hover:bg-[#0B3934] text-white font-semibold disabled:opacity-50" @if($activeRole === 'DONOR') disabled @endif>
+                                        <button type="button" data-save-opname="{{ $it['id'] }}" class="relative overflow-hidden px-2.5 py-1.5 rounded-[6px] bg-[#0F4C45] hover:bg-[#0B3934] text-white font-semibold disabled:opacity-50" @if($activeRole === 'DONOR') disabled @endif>
                                             Simpan
                                         </button>
                                         @if (($it['damaged_qty'] + $it['expired_qty']) > 0 && $activeRole !== 'DONOR')
@@ -127,7 +127,7 @@
                 const actual = Number(row.querySelector('.inc-actual').value || 0);
                 const damaged = Number(row.querySelector('.inc-damaged').value || 0);
 
-                btn.disabled = true;
+                const restore = window.SalurApp.setButtonProgress(btn, 'Memverifikasi...');
                 try {
                     await window.SalurApp.apiFetch('/api/inventory/verify-incoming', {
                         method: 'POST',
@@ -137,18 +137,25 @@
                             damaged_on_arrival_qty: damaged,
                         }),
                     });
+                    window.SalurApp.setButtonSuccess(btn, 'Terverifikasi');
                     window.SalurApp.showToast('Barang masuk berhasil diverifikasi fisik.', 'success');
-                    window.setTimeout(() => window.location.reload(), 550);
+                    window.setTimeout(() => window.location.reload(), 650);
                 } catch (err) {
                     window.SalurApp.showToast(err.message, 'error');
-                    btn.disabled = false;
+                    restore();
                 }
             });
         });
 
         document.querySelectorAll('[data-cancel-entry]').forEach((btn) => {
             btn.addEventListener('click', async () => {
-                if (!window.confirm('Batalkan entri donasi barang masuk ini?')) return;
+                const { confirmed } = await window.SalurApp.confirmDialog({
+                    title: 'Batalkan Barang Masuk?',
+                    message: 'Entri barang masuk yang belum dicek fisik ini akan dibatalkan dan dikeluarkan dari antrean verifikasi.',
+                    confirmText: 'Ya, Batalkan',
+                    variant: 'danger',
+                });
+                if (!confirmed) return;
                 const id = Number(btn.getAttribute('data-cancel-entry'));
                 btn.disabled = true;
                 try {
@@ -166,7 +173,7 @@
             btn.addEventListener('click', async () => {
                 const id = Number(btn.getAttribute('data-save-opname'));
                 const row = document.querySelector(`[data-opname-row="${id}"]`);
-                btn.disabled = true;
+                const restore = window.SalurApp.setButtonProgress(btn, 'Menyimpan...');
                 try {
                     await window.SalurApp.apiFetch(`/api/inventory/${id}`, {
                         method: 'PATCH',
@@ -177,18 +184,25 @@
                             note: 'Opname fisik Screen 07',
                         }),
                     });
+                    window.SalurApp.setButtonSuccess(btn, 'Tersimpan');
                     window.SalurApp.showToast('Opname gudang disimpan. Sistem memeriksa ulang konflik reservasi.', 'success');
-                    window.setTimeout(() => window.location.reload(), 550);
+                    window.setTimeout(() => window.location.reload(), 650);
                 } catch (err) {
                     window.SalurApp.showToast(err.message, 'error');
-                    btn.disabled = false;
+                    restore();
                 }
             });
         });
 
         document.querySelectorAll('[data-purge-damaged]').forEach((btn) => {
             btn.addEventListener('click', async () => {
-                if (!window.confirm('Keluarkan / musnahkan seluruh jumlah barang rusak & kedaluwarsa dari catatan stok?')) return;
+                const { confirmed } = await window.SalurApp.confirmDialog({
+                    title: 'Musnahkan Barang Rusak?',
+                    message: 'Seluruh jumlah barang rusak dan kedaluwarsa pada baris ini akan dikurangi permanen dari stok terverifikasi dan direset menjadi 0.',
+                    confirmText: 'Ya, Keluarkan Barang Rusak',
+                    variant: 'danger',
+                });
+                if (!confirmed) return;
                 const id = Number(btn.getAttribute('data-purge-damaged'));
                 btn.disabled = true;
                 try {

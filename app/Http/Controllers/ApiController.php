@@ -14,6 +14,7 @@ use App\Services\AllocationOrchestratorService;
 use App\Services\AskAiAdvisorService;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
+use App\Services\MapSnapshotService;
 use App\Services\SmartIntakeParserService;
 use App\Services\TransparencyReportService;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ class ApiController extends Controller
     public function __construct(
         private DemoSessionService $demoSession,
         private LogisticsCalculator $calc,
+        private MapSnapshotService $mapSnapshot,
         private SmartIntakeParserService $parser,
         private AllocationOrchestratorService $orchestrator,
         private TransparencyReportService $reporter,
@@ -145,84 +147,9 @@ class ApiController extends Controller
     public function mapLive(Request $request): JsonResponse
     {
         $campaign = $this->demoSession->resolveCampaign($request);
-        $this->calc->refreshFeasibilityAndConflicts($campaign);
-
         $role = $this->demoSession->activeRole($request);
-        $crit = $campaign->critical_threshold;
-        $surp = $campaign->surplus_threshold;
-        $activeRedirectIds = $this->activeDonorRedirectKeys($campaign);
 
-        $poskos = $campaign->poskos()
-            ->with('inventoryItems.catalogItem')
-            ->orderBy('id')
-            ->get()
-            ->map(function (Posko $p) use ($crit, $surp, $activeRedirectIds, $role) {
-                $items = $p->inventoryItems->sortBy(fn ($i) => $i->catalogItem->name)->map(function (InventoryItem $inv) use ($crit, $surp, $activeRedirectIds, $p) {
-                    $m = $this->calc->computeItemMetrics($inv, $crit, $surp);
-                    $key = $p->id . ':' . $inv->catalog_item_id;
-                    return array_merge($m, [
-                        'id' => $inv->id,
-                        'catalog_item_id' => $inv->catalog_item_id,
-                        'item_name' => $inv->catalogItem->name,
-                        'category' => $inv->catalogItem->category,
-                        'base_unit' => $inv->catalogItem->base_unit,
-                        'target_qty' => $inv->target_qty,
-                        'stok_tersedia' => $m['stok_tersedia'],
-                        'donor_redirect_qty' => isset($activeRedirectIds[$key]) && $m['gap'] > 0 ? $m['gap'] : 0,
-                    ]);
-                })->values()->all();
-
-                return [
-                    'id' => $p->id,
-                    'name' => $p->name,
-                    'address_label' => $p->address_label,
-                    'latitude' => $p->latitude,
-                    'longitude' => $p->longitude,
-                    'headcount_kk' => $p->headcount_kk,
-                    'vulnerable_groups' => $role === 'DONOR' ? null : $p->vulnerable_groups,
-                    'status' => $this->calc->computePoskoStatus($p->inventoryItems, $crit, $surp),
-                    'items' => $items,
-                ];
-            })->all();
-
-        $latestPlan = $campaign->allocationPlans()
-            ->with(['items.sourcePosko', 'items.targetPosko', 'items.catalogItem'])
-            ->latest('id')
-            ->first();
-
-        $transfers = [];
-        if ($latestPlan) {
-            foreach ($latestPlan->items->where('allocation_type', 'REDISTRIBUTION')->whereIn('decision', ['PENDING', 'APPROVED', 'EXECUTED']) as $t) {
-                if ($t->sourcePosko?->latitude !== null && $t->targetPosko?->latitude !== null) {
-                    $distKm = $this->calc->haversineKm(
-                        $t->sourcePosko->latitude,
-                        $t->sourcePosko->longitude,
-                        $t->targetPosko->latitude,
-                        $t->targetPosko->longitude
-                    );
-                    $transfers[] = [
-                        'catalog_item_id' => $t->catalog_item_id,
-                        'from_lat' => $t->sourcePosko->latitude,
-                        'from_lng' => $t->sourcePosko->longitude,
-                        'from_name' => $t->sourcePosko->name,
-                        'to_lat' => $t->targetPosko->latitude,
-                        'to_lng' => $t->targetPosko->longitude,
-                        'to_name' => $t->targetPosko->name,
-                        'item' => $t->catalogItem->name,
-                        'unit' => $t->catalogItem->base_unit,
-                        'qty' => $t->approved_qty ?? $t->suggested_qty,
-                        'decision' => $t->decision,
-                        'distance_km' => is_finite($distKm) ? round($distKm, 1) : null,
-                    ];
-                }
-            }
-        }
-
-        return response()->json([
-            'poskos' => $poskos,
-            'transfers' => $transfers,
-            'updated_at_wib' => now()->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB',
-        ]);
+        return response()->json($this->mapSnapshot->buildLivePayload($campaign, $role));
     }
 
     public function internalState(Request $request): JsonResponse

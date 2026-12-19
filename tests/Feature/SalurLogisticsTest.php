@@ -323,6 +323,9 @@ class SalurLogisticsTest extends TestCase
         $published2 = $reporter->publish($draft2, 'Koordinator Demo', false);
         $this->assertSame('SUPERSEDED', $published->fresh()->status);
         $this->assertSame('PUBLISHED', $published2->status);
+
+        // Published /laporan page renders SHA-256 client-side verifier cleanly
+        $this->get('/laporan')->assertOk()->assertSee('Cek Integritas')->assertSee($published2->snapshot_hash);
     }
 
     /** @test Role guard 403 + SET_TOTAL invariant + re-run cleanup */
@@ -363,8 +366,8 @@ class SalurLogisticsTest extends TestCase
         }
     }
 
-    /** @test Live map endpoint returns real Cilegon bounds, distance_km, and strips vulnerable_groups for DONOR */
-    public function test_map_live_endpoint_coordinates_and_donor_privacy(): void
+    /** @test Live map returns Cilegon bounds, distance_km, coverage_pct, and strips vulnerable_groups for DONOR */
+    public function test_map_live_and_csv_export(): void
     {
         $campaign = $this->bootstrapSession('COORDINATOR');
         app(AllocationOrchestratorService::class)->run($campaign);
@@ -374,11 +377,11 @@ class SalurLogisticsTest extends TestCase
         $this->assertCount(3, $poskos);
 
         foreach ($poskos as $p) {
-            // Must sit inside Kota Cilegon bounds (-5.873..-6.068 S, 105.901..106.086 E)
             $this->assertGreaterThan(-6.07, $p['latitude']);
             $this->assertLessThan(-5.87, $p['latitude']);
             $this->assertGreaterThan(105.90, $p['longitude']);
             $this->assertLessThan(106.09, $p['longitude']);
+            $this->assertNotNull($p['coverage_pct']);
         }
 
         $transfers = $res->json('transfers');
@@ -392,5 +395,13 @@ class SalurLogisticsTest extends TestCase
         foreach ($donorPoskos as $p) {
             $this->assertNull($p['vulnerable_groups']);
         }
+
+        // CSV export returns 200 CSV stream
+        $csv = $this->get('/inventaris/export-csv')->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $csv->headers->get('Content-Type'));
+
+        // Alokasi page displays Kas Dihemat value (20 Selimut x Rp 60.000 = Rp 1.200.000)
+        $this->withSession(['demo_role' => 'COORDINATOR']);
+        $this->get('/alokasi')->assertOk()->assertSee('Rp 1.200.000');
     }
 }
