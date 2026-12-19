@@ -1,0 +1,345 @@
+@extends('layouts.app')
+
+@section('title', 'Input & Parsing')
+@section('page_title', 'Input Logistik & Smart Parsing')
+
+@section('header_actions')
+    <button type="button" id="btn-open-catalog-modal" class="btn-secondary">
+        <x-icon name="plus" class="w-4 h-4" />
+        <span>Tambah ke Katalog</span>
+    </button>
+@endsection
+
+@section('content')
+    <x-role-notice :allowed="['VOLUNTEER', 'COORDINATOR']" :active-role="$activeRole" action-label="menyimpan logistik masuk atau mengubah katalog" />
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {{-- Free-text Smart Intake --}}
+        <section class="lg:col-span-5 surface-card p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-[#111816]">Ekstrak Teks Bebas</h2>
+                    <p class="text-xs text-[#5F6E69]">Tempel laporan singkat posko atau pesan donatur. Bila kunci Gemini kosong atau timeout &gt; 4 detik, sistem otomatis memakai parser regex deterministik.</p>
+                </div>
+                <span id="parser-mode-badge" class="hidden px-2 py-1 rounded-[6px] border border-[#FCD34D] bg-[#FFFBEB] text-[#B45309] text-[11px] font-semibold whitespace-nowrap">MODE FALLBACK</span>
+            </div>
+
+            <div>
+                <label for="raw-intake-text" class="block text-xs font-semibold text-[#111816] mb-1.5">Teks Laporan</label>
+                <textarea id="raw-intake-text" rows="5" class="field-input resize-y" placeholder="Contoh: Posko Sukamaju terima tambahan 10 galon air bersih dan 5 pak popok bayi M dari donatur Ibu Sari, plus donasi tunai Rp 500.000."></textarea>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-parse-text" class="btn-primary">
+                    <x-icon name="cpu" class="w-4 h-4" />
+                    <span>Parse Teks</span>
+                </button>
+                <button type="button" id="btn-fill-sample" class="btn-secondary text-xs">
+                    Gunakan Contoh Teks
+                </button>
+            </div>
+
+            <div id="uncertain-notes-box" class="hidden rounded-[8px] border border-[#FCD34D] bg-[#FFFBEB] p-3 text-xs text-[#B45309] space-y-1">
+                <p class="font-bold">Catatan Ketidakpastian (Periksa Sebelum Simpan)</p>
+                <ul id="uncertain-notes-list" class="list-disc list-inside space-y-0.5"></ul>
+            </div>
+        </section>
+
+        {{-- Structured Commit Form --}}
+        <section class="lg:col-span-7 surface-card p-5 space-y-5">
+            <div>
+                <h2 class="text-base font-bold text-[#111816]">Form Konfirmasi Logistik</h2>
+                <p class="text-xs text-[#5F6E69]">Pilih mode operasi per item dengan teliti: <strong>ADD_DELTA</strong> menambah stok, <strong>SET_TOTAL</strong> menimpa total terverifikasi, <strong>SET_TARGET</strong> mengubah kebutuhan.</p>
+            </div>
+
+            <form id="intake-commit-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="posko-select" class="block text-xs font-semibold text-[#111816] mb-1">Posko Tujuan</label>
+                        <select id="posko-select" class="field-input">
+                            <option value="">-- Buat Posko Baru / Donasi Kas --</option>
+                            @foreach ($poskos as $p)
+                                <option value="{{ $p->id }}">{{ $p->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="donor-name" class="block text-xs font-semibold text-[#111816] mb-1">Nama Donatur (Opsional, Privat)</label>
+                        <input id="donor-name" type="text" class="field-input" placeholder="Disembunyikan dari laporan publik">
+                    </div>
+                </div>
+
+                {{-- New posko fields (shown when posko_id empty) --}}
+                <div id="new-posko-fields" class="hidden rounded-[8px] border border-[#E2E7E5] bg-[#F7F8F7] p-4 space-y-3">
+                    <p class="text-xs font-bold text-[#111816]">Pendaftaran Posko Baru (Opsional jika hanya mencatat kas)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input id="new-posko-name" type="text" class="field-input" placeholder="Nama Posko Baru">
+                        <select id="new-posko-preset" class="field-input">
+                            <option value="">Pilih preset koordinat wilayah...</option>
+                            @foreach ($presetLocations as $loc)
+                                <option value="{{ $loc['latitude'] }},{{ $loc['longitude'] }}" data-label="{{ $loc['label'] }}">{{ $loc['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="cash-in" class="block text-xs font-semibold text-[#111816] mb-1">Donasi Tunai (Rp)</label>
+                        <input id="cash-in" type="number" min="0" step="1000" value="0" class="field-input tabular-nums">
+                    </div>
+                    <div>
+                        <label for="headcount-kk" class="block text-xs font-semibold text-[#111816] mb-1">Jumlah KK (Opsional)</label>
+                        <input id="headcount-kk" type="number" min="0" class="field-input tabular-nums" placeholder="Biarkan kosong jika tetap">
+                    </div>
+                    <div>
+                        <label for="vulnerable-groups" class="block text-xs font-semibold text-[#111816] mb-1">Kelompok Rentan</label>
+                        <input id="vulnerable-groups" type="text" class="field-input" placeholder="Balita, lansia, dll">
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2.5 text-xs font-medium text-[#111816] bg-[#F7F8F7] border border-[#E2E7E5] rounded-[8px] px-3 py-2.5">
+                    <input id="physical-checked" type="checkbox" checked class="w-4 h-4 accent-[#0F4C45]">
+                    <span><strong>Sudah Cek Fisik</strong> (jika tidak dicentang, ADD_DELTA masuk ke antrean <em>pending_verify_qty</em> di Verifikasi &amp; Opname)</span>
+                </label>
+
+                {{-- Item rows --}}
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#5F6E69]">Daftar Item Barang</h3>
+                        <button type="button" id="btn-add-row" class="text-xs font-semibold text-[#0F4C45] hover:underline inline-flex items-center gap-1">
+                            <x-icon name="plus" class="w-3.5 h-3.5" />
+                            Tambah Baris
+                        </button>
+                    </div>
+                    <div id="intake-items-container" class="space-y-2"></div>
+                </div>
+
+                <div class="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-[#E2E7E5]">
+                    <button type="submit" id="btn-commit-intake" class="btn-primary">
+                        <x-icon name="check" class="w-4 h-4" />
+                        <span>Simpan ke Database</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    {{-- Inline Add Catalog Modal --}}
+    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
+        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h2 id="catalog-modal-title" class="text-base font-bold text-[#111816]">Tambah Item ke Katalog</h2>
+                <button type="button" data-close-modal="catalog-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0]">
+                    <x-icon name="x" class="w-4 h-4" />
+                </button>
+            </div>
+            <form id="catalog-create-form" class="space-y-3">
+                <div>
+                    <label for="cat-name" class="block text-xs font-semibold mb-1">Nama Barang</label>
+                    <input id="cat-name" required class="field-input" placeholder="Contoh: Susu Formula Bayi">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="cat-category" class="block text-xs font-semibold mb-1">Kategori</label>
+                        <input id="cat-category" required class="field-input" value="Kebutuhan Dasar">
+                    </div>
+                    <div>
+                        <label for="cat-unit" class="block text-xs font-semibold mb-1">Satuan Dasar</label>
+                        <input id="cat-unit" required class="field-input" placeholder="kotak, pak, pcs">
+                    </div>
+                </div>
+                <div>
+                    <label for="cat-price" class="block text-xs font-semibold mb-1">Estimasi Harga Satuan (Rp, opsional)</label>
+                    <input id="cat-price" type="number" min="0" class="field-input tabular-nums" placeholder="Kosongkan jika belum diketahui">
+                </div>
+                <div>
+                    <label for="cat-aliases" class="block text-xs font-semibold mb-1">Sinonim / Alias (pisahkan koma)</label>
+                    <input id="cat-aliases" class="field-input" placeholder="susu bayi, susu formula">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-close-modal="catalog-modal" class="btn-secondary">Batal</button>
+                    <button type="submit" class="btn-primary">Simpan Katalog</button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+    <script>
+        (() => {
+            const catalog = @json($catalog);
+            const container = document.getElementById('intake-items-container');
+            const poskoSelect = document.getElementById('posko-select');
+            const newPoskoFields = document.getElementById('new-posko-fields');
+            let rowIdx = 0;
+
+            const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+            const toggleNewPosko = () => {
+                newPoskoFields.classList.toggle('hidden', Boolean(poskoSelect.value));
+            };
+            poskoSelect.addEventListener('change', toggleNewPosko);
+            toggleNewPosko();
+
+            const addRow = (preset = {}) => {
+                rowIdx++;
+                const div = document.createElement('div');
+                div.className = 'intake-row grid grid-cols-12 gap-2 items-center bg-[#F7F8F7] border border-[#E2E7E5] rounded-[8px] p-2.5';
+                const options = catalog.map((c) =>
+                    `<option value="${c.id}" ${Number(preset.catalog_item_id) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.base_unit)})</option>`
+                ).join('');
+                const op = preset.operation || 'ADD_DELTA';
+                div.innerHTML = `
+                    <select class="row-cat field-input col-span-12 sm:col-span-5 text-xs">${options}</select>
+                    <select class="row-op field-input col-span-6 sm:col-span-3 text-xs">
+                        <option value="ADD_DELTA" ${op === 'ADD_DELTA' ? 'selected' : ''}>ADD_DELTA (+)</option>
+                        <option value="SET_TOTAL" ${op === 'SET_TOTAL' ? 'selected' : ''}>SET_TOTAL (=)</option>
+                        <option value="SET_TARGET" ${op === 'SET_TARGET' ? 'selected' : ''}>SET_TARGET (T)</option>
+                    </select>
+                    <input type="number" min="0" value="${preset.qty ?? 1}" class="row-qty field-input col-span-4 sm:col-span-3 text-xs tabular-nums" aria-label="Jumlah barang">
+                    <button type="button" class="row-del col-span-2 sm:col-span-1 h-10 inline-flex items-center justify-center rounded-[6px] border border-[#E2E7E5] bg-white hover:bg-[#FEF2F2] text-[#B91C1C]" aria-label="Hapus baris">&times;</button>
+                `;
+                div.querySelector('.row-del').addEventListener('click', () => div.remove());
+                container.appendChild(div);
+            };
+
+            addRow();
+            document.getElementById('btn-add-row').addEventListener('click', () => addRow());
+
+            document.getElementById('btn-fill-sample').addEventListener('click', () => {
+                document.getElementById('raw-intake-text').value =
+                    'Posko Sukamaju terima tambahan 10 galon air bersih dan 5 pak popok bayi M dari donatur Ibu Sari, plus donasi tunai Rp 500.000.';
+            });
+
+            document.getElementById('btn-parse-text').addEventListener('click', async () => {
+                const text = document.getElementById('raw-intake-text').value.trim();
+                if (!text) {
+                    window.SalurApp.showToast('Masukkan teks laporan terlebih dahulu.', 'warning');
+                    return;
+                }
+                const btn = document.getElementById('btn-parse-text');
+                btn.disabled = true;
+                try {
+                    const res = await window.SalurApp.apiFetch('/api/intake/parse', {
+                        method: 'POST',
+                        body: JSON.stringify({ raw_text: text }),
+                    });
+
+                    const badge = document.getElementById('parser-mode-badge');
+                    badge.classList.remove('hidden');
+                    badge.textContent = res.mode === 'LLM_GEMINI' ? 'GEMINI PARSER' : 'MODE FALLBACK';
+
+                    if (res.posko_name) {
+                        const matchOpt = Array.from(poskoSelect.options).find(
+                            (opt) => opt.textContent.trim().toLowerCase() === res.posko_name.trim().toLowerCase()
+                        );
+                        if (matchOpt) {
+                            poskoSelect.value = matchOpt.value;
+                        } else {
+                            poskoSelect.value = '';
+                            document.getElementById('new-posko-name').value = res.posko_name;
+                        }
+                        toggleNewPosko();
+                    }
+                    if (res.cash_in > 0) document.getElementById('cash-in').value = res.cash_in;
+                    if (res.beneficiary_profile?.headcount_kk !== null && res.beneficiary_profile?.headcount_kk !== undefined) {
+                        document.getElementById('headcount-kk').value = res.beneficiary_profile.headcount_kk;
+                    }
+                    if (res.beneficiary_profile?.vulnerable_groups) {
+                        document.getElementById('vulnerable-groups').value = res.beneficiary_profile.vulnerable_groups;
+                    }
+
+                    if (Array.isArray(res.items) && res.items.length > 0) {
+                        container.innerHTML = '';
+                        res.items.forEach((it) => addRow(it));
+                    }
+
+                    const notesBox = document.getElementById('uncertain-notes-box');
+                    const notesList = document.getElementById('uncertain-notes-list');
+                    if (Array.isArray(res.uncertain_notes) && res.uncertain_notes.length > 0) {
+                        notesBox.classList.remove('hidden');
+                        notesList.innerHTML = res.uncertain_notes.map((n) => `<li>${esc(n)}</li>`).join('');
+                    } else {
+                        notesBox.classList.add('hidden');
+                    }
+                    window.SalurApp.showToast('Teks berhasil diekstrak ke form. Periksa sebelum menyimpan.', 'success');
+                } catch (err) {
+                    window.SalurApp.showToast(err.message, 'error');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            document.getElementById('intake-commit-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('btn-commit-intake');
+                btn.disabled = true;
+
+                const items = Array.from(document.querySelectorAll('.intake-row')).map((r) => ({
+                    catalog_item_id: Number(r.querySelector('.row-cat').value),
+                    operation: r.querySelector('.row-op').value,
+                    qty: Number(r.querySelector('.row-qty').value || 0),
+                })).filter((i) => i.catalog_item_id > 0);
+
+                const presetEl = document.getElementById('new-posko-preset');
+                const [lat, lng] = presetEl.value ? presetEl.value.split(',').map(Number) : [null, null];
+
+                const payload = {
+                    posko_id: poskoSelect.value ? Number(poskoSelect.value) : null,
+                    new_posko_name: !poskoSelect.value ? document.getElementById('new-posko-name').value.trim() || null : null,
+                    new_posko_address: !poskoSelect.value && presetEl.selectedOptions[0] ? presetEl.selectedOptions[0].dataset.label : null,
+                    new_posko_lat: lat,
+                    new_posko_lng: lng,
+                    donor_name: document.getElementById('donor-name').value.trim() || null,
+                    cash_in: Number(document.getElementById('cash-in').value || 0),
+                    headcount_kk: document.getElementById('headcount-kk').value !== '' ? Number(document.getElementById('headcount-kk').value) : null,
+                    vulnerable_groups: document.getElementById('vulnerable-groups').value.trim() || null,
+                    physical_checked: document.getElementById('physical-checked').checked,
+                    source_text: document.getElementById('raw-intake-text').value.trim() || null,
+                    items,
+                };
+
+                try {
+                    await window.SalurApp.apiFetch('/api/intake/commit', {
+                        method: 'POST',
+                        body: JSON.stringify(payload),
+                    });
+                    window.SalurApp.showToast('Logistik berhasil dicatat ke database.', 'success');
+                    window.setTimeout(() => window.location.reload(), 650);
+                } catch (err) {
+                    window.SalurApp.showToast(err.message, 'error');
+                    btn.disabled = false;
+                }
+            });
+
+            // Modal Catalog
+            const modal = document.getElementById('catalog-modal');
+            document.getElementById('btn-open-catalog-modal').addEventListener('click', () => modal.classList.remove('hidden'));
+            document.querySelectorAll('[data-close-modal="catalog-modal"]').forEach((b) =>
+                b.addEventListener('click', () => modal.classList.add('hidden'))
+            );
+
+            document.getElementById('catalog-create-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    await window.SalurApp.apiFetch('/api/catalog', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            name: document.getElementById('cat-name').value.trim(),
+                            category: document.getElementById('cat-category').value.trim(),
+                            base_unit: document.getElementById('cat-unit').value.trim(),
+                            default_est_price: document.getElementById('cat-price').value !== '' ? Number(document.getElementById('cat-price').value) : null,
+                            aliases: document.getElementById('cat-aliases').value.trim() || null,
+                        }),
+                    });
+                    window.SalurApp.showToast('Item baru berhasil ditambahkan ke katalog.', 'success');
+                    window.location.reload();
+                } catch (err) {
+                    window.SalurApp.showToast(err.message, 'error');
+                }
+            });
+        })();
+    </script>
+@endpush
