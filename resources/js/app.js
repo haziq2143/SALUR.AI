@@ -246,44 +246,56 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Mobile Bottom Nav: 03 Expand Pill smooth transition across taps & page loads
+    // Mobile Bottom Nav: liquid glass capsule, transform-only motion
     const mobNav = document.getElementById('mobile-expand-nav');
-    if (mobNav) {
-        const tabs = Array.from(mobNav.querySelectorAll('.salur-mob-tab'));
-        const activeTab = mobNav.querySelector('.salur-mob-tab.is-active');
+    const glassPill = document.getElementById('mobile-glass-pill');
 
-        // Animate expansion smoothly from previous tab on multi-page navigation
-        let prevTabId = null;
-        try {
-            prevTabId = window.sessionStorage.getItem('salur_mob_prev_tab');
-        } catch {}
+    if (mobNav && glassPill) {
+        const allTabs = Array.from(mobNav.querySelectorAll('.salur-mob-tab[data-tab-id]'));
+        const linkTabs = allTabs.filter((el) => el.tagName === 'A');
+        const activeTab = allTabs.find((tab) => tab.classList.contains('is-active')) ?? linkTabs[0] ?? null;
 
-        if (activeTab && prevTabId && prevTabId !== activeTab.dataset.tabId) {
-            const prevTab = tabs.find((t) => t.dataset.tabId === prevTabId);
-            if (prevTab) {
-                activeTab.classList.remove('is-active');
-                prevTab.classList.add('is-active');
-                window.requestAnimationFrame(() => {
-                    window.requestAnimationFrame(() => {
-                        prevTab.classList.remove('is-active');
-                        activeTab.classList.add('is-active');
-                    });
-                });
+        const positionGlass = (targetTab, animate = true) => {
+            if (!targetTab) return;
+            const navRect = mobNav.getBoundingClientRect();
+            const tabRect = targetTab.getBoundingClientRect();
+            if (navRect.width === 0 || tabRect.width === 0) return;
+
+            glassPill.classList.toggle('is-instant', !animate);
+            glassPill.style.width = `${tabRect.width}px`;
+            glassPill.style.transform = `translate3d(${tabRect.left - navRect.left - mobNav.clientLeft}px, 0, 0)`;
+            glassPill.classList.add('is-ready');
+            mobNav.classList.add('has-glass-pill');
+
+            if (!animate) {
+                glassPill.getBoundingClientRect();
+                glassPill.classList.remove('is-instant');
             }
-        }
+        };
 
-        if (activeTab) {
-            try { window.sessionStorage.setItem('salur_mob_prev_tab', activeTab.dataset.tabId); } catch {}
-        }
+        const setVisualActive = (targetTab, animate = true) => {
+            allTabs.forEach((tab) => tab.classList.toggle('is-active', tab === targetTab));
+            positionGlass(targetTab, animate);
+        };
 
-        // Optimistically flip pill immediately on tap before browser loads next page
-        tabs.forEach((tab) => {
+        positionGlass(activeTab, false);
+
+        // Move immediately on tap; the next page load places the capsule without replaying.
+        linkTabs.forEach((tab) => {
             tab.addEventListener('click', () => {
-                if (tab.classList.contains('is-active')) return;
-                tabs.forEach((t) => t.classList.remove('is-active'));
-                tab.classList.add('is-active');
+                if (!tab.classList.contains('is-active')) setVisualActive(tab);
             });
         });
+
+        const realignGlass = () => {
+            const current = allTabs.find((tab) => tab.classList.contains('is-active')) ?? activeTab;
+            if (current) positionGlass(current, false);
+        };
+
+        window.addEventListener('resize', realignGlass);
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(realignGlass).observe(mobNav);
+        }
     }
 
     // Mobile drawer smooth slide toggle
@@ -295,10 +307,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const closeDrawer = () => {
         if (!drawer || !backdrop) return;
+        const wasOpen = !drawer.classList.contains('hidden');
         drawer.classList.remove('is-open');
         backdrop.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
         drawerBtn?.setAttribute('aria-expanded', 'false');
+        if (wasOpen && drawer.contains(document.activeElement)) {
+            drawerBtn?.focus({ preventScroll: true });
+        }
         window.clearTimeout(drawerHideTimer);
         drawerHideTimer = window.setTimeout(() => {
             drawer.classList.add('hidden');

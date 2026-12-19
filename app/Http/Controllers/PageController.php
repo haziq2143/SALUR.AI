@@ -55,9 +55,9 @@ class PageController extends Controller
         return $this->mapSnapshot->enrichedPoskos($campaign, $stripSensitive);
     }
 
-    public function portal(Request $request): View
+    private function donorPortalData(Request $request, string $activeNav): array
     {
-        $data = $this->shared($request, 'portal');
+        $data = $this->shared($request, $activeNav);
         $poskos = $this->enrichedPoskos($data['campaign']);
         $published = $data['campaign']->transparencyReports()->where('status', 'PUBLISHED')->first();
 
@@ -74,12 +74,22 @@ class PageController extends Controller
         }
         usort($needs, fn ($a, $b) => ($a['rasio_pemenuhan'] ?? 99) <=> ($b['rasio_pemenuhan'] ?? 99));
 
-        return view('salur.portal', array_merge($data, [
+        return array_merge($data, [
             'poskos' => $poskos,
             'needs' => $needs,
             'surpluses' => $surpluses,
             'published' => $published,
-        ]));
+        ]);
+    }
+
+    public function landing(Request $request): View
+    {
+        return view('salur.landing', $this->donorPortalData($request, 'landing'));
+    }
+
+    public function portal(Request $request): View
+    {
+        return view('salur.portal', $this->donorPortalData($request, 'portal'));
     }
 
     public function map(Request $request): View

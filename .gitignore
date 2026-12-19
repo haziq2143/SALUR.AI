@@ -6,6 +6,8 @@
 .phpactor.json
 .phpunit.result.cache
 /.claude/
+/.agents/
+/skills-lock.json
 /.cursor/
 /.idea
 /.nova

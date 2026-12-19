@@ -93,7 +93,7 @@
         <aside class="lg:col-span-4 surface-card p-5" aria-live="polite" id="posko-inspector">
             <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#E2E7E5]">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Inspektor Posko</p>
+                    <p class="text-[11px] font-semibold text-[#5F6E69]">Inspektor Posko</p>
                     <h2 class="text-base font-bold text-[#111816] mt-0.5" id="insp-name">Pilih salah satu posko</h2>
                     <p class="text-xs text-[#5F6E69]" id="insp-addr">Klik penanda pada peta atau baris pada mode daftar.</p>
                 </div>
@@ -278,23 +278,56 @@
                 }).join('');
             };
 
+            const coordinateKeyOf = (p) => `${Number(p.latitude).toFixed(5)},${Number(p.longitude).toFixed(5)}`;
+
+            const stackOffsets = (count) => {
+                if (count <= 1) return [[0, 0]];
+                if (count === 2) return [[-26, -6], [26, 8]];
+                const radius = count <= 4 ? 30 : 38;
+                return Array.from({ length: count }, (_, i) => {
+                    const angle = ((-90 + (360 / count) * i) * Math.PI) / 180;
+                    return [Math.cos(angle) * radius, Math.sin(angle) * radius * 0.72];
+                });
+            };
+
             const renderMarkers = (fitBounds = false) => {
                 if (!mapInstance || !markerLayer) return;
                 markerLayer.clearLayers();
                 transferLayer.clearLayers();
 
                 const bounds = [];
+                const coordinateGroups = new Map();
+                poskos.forEach((p) => {
+                    if (p.latitude === null || p.longitude === null) return;
+                    const key = coordinateKeyOf(p);
+                    if (!coordinateGroups.has(key)) coordinateGroups.set(key, []);
+                    coordinateGroups.get(key).push(p.id);
+                });
+                const offsetByCoordinate = new Map();
+                coordinateGroups.forEach((ids, key) => {
+                    const offsets = stackOffsets(ids.length);
+                    ids.forEach((id, i) => offsetByCoordinate.set(`${key}:${id}`, offsets[i]));
+                });
+
                 poskos.forEach((p) => {
                     if (p.latitude === null || p.longitude === null) return;
                     const eff = effectiveStatus(p);
                     const sm = statusMeta(eff);
+                    const coordinateKey = coordinateKeyOf(p);
+                    const [offsetX, offsetY] = offsetByCoordinate.get(`${coordinateKey}:${p.id}`) || [0, 0];
+                    const stackedCount = coordinateGroups.get(coordinateKey)?.length || 1;
                     const icon = L.divIcon({
                         className: 'salur-pin-wrapper',
-                        html: `<div class="flex flex-col items-center"><div class="salur-pin ${sm.cls}" aria-label="${esc(p.name)}: ${esc(eff)}">${sm.sym}</div><span class="salur-pin-label">${esc(p.name)}</span></div>`,
+                        html: `<div class="salur-pin-stack flex flex-col items-center" style="transform: translate(${offsetX}px, ${offsetY}px)"><div class="salur-pin ${sm.cls}" aria-label="${esc(p.name)}: ${esc(eff)}">${sm.sym}</div><span class="salur-pin-label">${esc(p.name)}</span></div>`,
                         iconSize: [96, 54],
                         iconAnchor: [48, 22],
                     });
-                    const marker = L.marker([p.latitude, p.longitude], { icon }).addTo(markerLayer);
+                    const marker = L.marker([p.latitude, p.longitude], {
+                        icon,
+                        title: stackedCount > 1
+                            ? `${p.name} — ${eff} (koordinat sama dengan ${stackedCount - 1} posko lain)`
+                            : `${p.name} — ${eff}`,
+                    }).addTo(markerLayer);
                     marker.on('click', () => renderInspector(p.id));
                     bounds.push([p.latitude, p.longitude]);
                 });

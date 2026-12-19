@@ -41,7 +41,7 @@
             </div>
 
             <div class="pt-1 border-t border-[#E2E7E5] space-y-2">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Skenario Demo Cepat</p>
+                <p class="text-[11px] font-semibold text-[#5F6E69]">Skenario Demo Cepat</p>
                 <div class="flex flex-wrap gap-1.5">
                     <button type="button" data-sample="masuk" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Donasi + Kas</button>
                     <button type="button" data-sample="posko" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Posko Baru</button>
@@ -79,22 +79,31 @@
                     </div>
                 </div>
 
-                {{-- New posko fields (shown when posko_id empty) --}}
-                <div id="new-posko-fields" class="hidden rounded-[8px] border border-[#E2E7E5] bg-[#F7F8F7] p-4 space-y-3">
-                    <p class="text-xs font-bold text-[#111816]">Pendaftaran Posko Baru (Klik peta Cilegon atau pilih preset kecamatan)</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <input id="new-posko-name" type="text" class="field-input" placeholder="Nama Posko Baru">
-                        <select id="new-posko-preset" class="field-input">
-                            <option value="">Pilih preset kecamatan Kota Cilegon...</option>
-                            @foreach ($presetLocations as $loc)
-                                <option value="{{ $loc['latitude'] }},{{ $loc['longitude'] }}" data-label="{{ $loc['label'] }}">{{ $loc['label'] }}</option>
-                            @endforeach
-                        </select>
+                {{-- Destination map: always visible for new and existing posko --}}
+                <div class="rounded-[8px] border border-[#E2E7E5] bg-[#F7F8F7] p-4 space-y-3">
+                    <div id="new-posko-fields" class="hidden space-y-3">
+                        <p class="text-xs font-bold text-[#111816]">Pendaftaran Posko Baru (Klik peta Cilegon atau pilih preset kecamatan)</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input id="new-posko-name" type="text" class="field-input" placeholder="Nama Posko Baru">
+                            <select id="new-posko-preset" class="field-input">
+                                <option value="">Pilih preset kecamatan Kota Cilegon...</option>
+                                @foreach ($presetLocations as $loc)
+                                    <option value="{{ $loc['latitude'] }},{{ $loc['longitude'] }}" data-label="{{ $loc['label'] }}">{{ $loc['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
-                    <div id="intake-pin-map" class="w-full h-44 rounded-[8px] border border-[#C9D2CF] bg-[#EEF1F0]" aria-label="Peta mini untuk menentukan titik posko baru"></div>
+
+                    <div id="selected-posko-preview" class="hidden space-y-1">
+                        <p class="text-xs font-bold text-[#111816]">Pratinjau Lokasi Posko Tujuan</p>
+                        <p id="selected-posko-summary" class="text-[11px] text-[#5F6E69]"></p>
+                    </div>
+
+                    <div id="intake-pin-map" class="w-full h-44 rounded-[8px] border border-[#C9D2CF] bg-[#EEF1F0]" aria-label="Peta mini lokasi posko"></div>
+
                     <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6E69]">
-                        <span>Koordinat dipilih: <strong id="picked-coords-label" class="font-mono text-[#111816]">Belum ditentukan</strong></span>
-                        <div class="flex gap-2">
+                        <span><span id="picked-coords-prefix">Koordinat dipilih:</span> <strong id="picked-coords-label" class="font-mono text-[#111816]">Belum ditentukan</strong></span>
+                        <div id="new-posko-coord-inputs" class="flex gap-2">
                             <input id="new-posko-lat" type="number" step="0.0001" placeholder="Lat" class="w-24 px-2 py-1 rounded border border-[#C9D2CF] bg-white font-mono text-[11px] tabular-nums" aria-label="Latitude posko baru">
                             <input id="new-posko-lng" type="number" step="0.0001" placeholder="Lng" class="w-24 px-2 py-1 rounded border border-[#C9D2CF] bg-white font-mono text-[11px] tabular-nums" aria-label="Longitude posko baru">
                         </div>
@@ -124,7 +133,7 @@
                 {{-- Item rows --}}
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#5F6E69]">Daftar Item Barang</h3>
+                        <h3 class="text-xs font-bold text-[#5F6E69]">Daftar Item Barang</h3>
                         <button type="button" id="btn-add-row" class="text-xs font-semibold text-[#0F4C45] hover:underline inline-flex items-center gap-1">
                             <x-icon name="plus" class="w-3.5 h-3.5" />
                             Tambah Baris
@@ -144,11 +153,11 @@
     </div>
 
     {{-- Inline Add Catalog Modal --}}
-    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
-        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
+        <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
             <div class="flex items-center justify-between">
                 <h2 id="catalog-modal-title" class="text-base font-bold text-[#111816]">Tambah Item ke Katalog</h2>
-                <button type="button" data-close-modal="catalog-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0]">
+                <button type="button" data-close-modal="catalog-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
                     <x-icon name="x" class="w-4 h-4" />
                 </button>
             </div>
@@ -189,45 +198,134 @@
     <script>
         (() => {
             const catalog = @json($catalog);
+            @php
+                $existingPoskoMap = $poskos->map(fn ($p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'address_label' => $p->address_label,
+                    'latitude' => $p->latitude,
+                    'longitude' => $p->longitude,
+                ])->values();
+            @endphp
+            const existingPoskos = @json($existingPoskoMap);
             const container = document.getElementById('intake-items-container');
             const poskoSelect = document.getElementById('posko-select');
             const newPoskoFields = document.getElementById('new-posko-fields');
+            const newPoskoCoordInputs = document.getElementById('new-posko-coord-inputs');
+            const selectedPoskoPreview = document.getElementById('selected-posko-preview');
+            const selectedPoskoSummary = document.getElementById('selected-posko-summary');
+            const pickedLabel = document.getElementById('picked-coords-label');
+            const pickedPrefix = document.getElementById('picked-coords-prefix');
+            const presetEl = document.getElementById('new-posko-preset');
+            const miniMapEl = document.getElementById('intake-pin-map');
             const latInput = document.getElementById('new-posko-lat');
             const lngInput = document.getElementById('new-posko-lng');
-            const pickedLabel = document.getElementById('picked-coords-label');
-            const presetEl = document.getElementById('new-posko-preset');
+            const DEFAULT_MAP_CENTER = [-6.0101, 106.0399];
+            const DEFAULT_MAP_ZOOM = 12;
             let rowIdx = 0;
             let miniMap = null;
             let pinMarker = null;
 
             const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
+            const setMiniPin = (lat, lng, center = false) => {
+                if (!miniMap || typeof L === 'undefined') return;
+                if (!pinMarker) {
+                    pinMarker = L.circleMarker([lat, lng], {
+                        radius: 9,
+                        color: '#FFFFFF',
+                        weight: 3,
+                        fillColor: '#0F4C45',
+                        fillOpacity: 1,
+                    }).addTo(miniMap);
+                } else {
+                    pinMarker.setLatLng([lat, lng]);
+                }
+                if (center) miniMap.setView([lat, lng], 14);
+            };
+
+            const clearMiniPin = () => {
+                if (pinMarker) {
+                    pinMarker.remove();
+                    pinMarker = null;
+                }
+            };
+
             const updatePickedMarker = (lat, lng, center = false) => {
+                if (poskoSelect.value) return;
                 if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
                 latInput.value = lat.toFixed(4);
                 lngInput.value = lng.toFixed(4);
                 pickedLabel.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-                if (miniMap && typeof L !== 'undefined') {
-                    if (pinMarker) pinMarker.setLatLng([lat, lng]);
-                    else pinMarker = L.marker([lat, lng]).addTo(miniMap);
-                    if (center) miniMap.setView([lat, lng], 14);
-                }
+                setMiniPin(lat, lng, center);
             };
 
             const initMiniMap = () => {
                 if (miniMap || typeof L === 'undefined') return;
-                const el = document.getElementById('intake-pin-map');
-                if (!el) return;
+                if (!miniMapEl) return;
                 try {
-                    miniMap = L.map(el).setView([-6.0101, 106.0399], 12);
+                    miniMap = L.map(miniMapEl).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         maxZoom: 18,
                         attribution: '&copy; OSM',
                     }).addTo(miniMap);
-                    miniMap.on('click', (ev) => updatePickedMarker(ev.latlng.lat, ev.latlng.lng, false));
+                    miniMap.on('click', (ev) => {
+                        if (poskoSelect.value) return;
+                        updatePickedMarker(ev.latlng.lat, ev.latlng.lng, false);
+                    });
                 } catch {
-                    el.innerHTML = '<p class="p-3 text-xs text-[#5F6E69]">Peta mini offline. Gunakan dropdown preset kecamatan di atas.</p>';
+                    miniMapEl.innerHTML = '<p class="p-3 text-xs text-[#5F6E69]">Peta mini offline. Gunakan dropdown preset kecamatan di atas.</p>';
+                    miniMap = null;
                 }
+            };
+
+            const syncPoskoSelection = () => {
+                const isNewPosko = !poskoSelect.value;
+                newPoskoFields.classList.toggle('hidden', !isNewPosko);
+                newPoskoCoordInputs.classList.toggle('hidden', !isNewPosko);
+                selectedPoskoPreview.classList.toggle('hidden', isNewPosko);
+                initMiniMap();
+
+                if (isNewPosko) {
+                    pickedPrefix.textContent = 'Koordinat dipilih:';
+                    miniMapEl?.setAttribute('aria-label', 'Peta mini untuk menentukan titik posko baru');
+                    const lat = Number(latInput.value);
+                    const lng = Number(lngInput.value);
+                    const hasCoords = latInput.value !== '' && lngInput.value !== ''
+                        && Number.isFinite(lat) && Number.isFinite(lng);
+
+                    if (hasCoords) {
+                        pickedLabel.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                        setMiniPin(lat, lng, true);
+                    } else {
+                        pickedLabel.textContent = 'Belum ditentukan';
+                        clearMiniPin();
+                        miniMap?.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+                    }
+                } else {
+                    const selected = existingPoskos.find((p) => String(p.id) === String(poskoSelect.value));
+                    pickedPrefix.textContent = 'Koordinat posko:';
+                    miniMapEl?.setAttribute('aria-label', 'Peta mini pratinjau lokasi posko tujuan');
+                    selectedPoskoSummary.textContent = selected
+                        ? `${selected.name}${selected.address_label ? ` · ${selected.address_label}` : ''}`
+                        : '';
+                    const hasCoords = selected
+                        && selected.latitude !== null && selected.latitude !== undefined
+                        && selected.longitude !== null && selected.longitude !== undefined;
+
+                    if (hasCoords) {
+                        const lat = Number(selected.latitude);
+                        const lng = Number(selected.longitude);
+                        pickedLabel.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                        setMiniPin(lat, lng, true);
+                    } else {
+                        pickedLabel.textContent = 'Belum ada koordinat';
+                        clearMiniPin();
+                        miniMap?.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+                    }
+                }
+
+                window.setTimeout(() => miniMap?.invalidateSize(), 80);
             };
 
             presetEl.addEventListener('change', () => {
@@ -238,16 +336,8 @@
             latInput.addEventListener('change', () => updatePickedMarker(Number(latInput.value), Number(lngInput.value), true));
             lngInput.addEventListener('change', () => updatePickedMarker(Number(latInput.value), Number(lngInput.value), true));
 
-            const toggleNewPosko = () => {
-                const showNew = !poskoSelect.value;
-                newPoskoFields.classList.toggle('hidden', !showNew);
-                if (showNew) {
-                    initMiniMap();
-                    window.setTimeout(() => miniMap?.invalidateSize(), 120);
-                }
-            };
-            poskoSelect.addEventListener('change', toggleNewPosko);
-            toggleNewPosko();
+            poskoSelect.addEventListener('change', syncPoskoSelection);
+            syncPoskoSelection();
             window.addEventListener('salur:sidebar-toggled', () => {
                 miniMap?.invalidateSize();
             });
@@ -318,7 +408,7 @@
                             poskoSelect.value = '';
                             document.getElementById('new-posko-name').value = res.posko_name;
                         }
-                        toggleNewPosko();
+                        syncPoskoSelection();
                     }
                     if (res.cash_in > 0) document.getElementById('cash-in').value = res.cash_in;
                     if (res.beneficiary_profile?.headcount_kk !== null && res.beneficiary_profile?.headcount_kk !== undefined) {
@@ -361,13 +451,16 @@
                     qty: Number(r.querySelector('.row-qty').value || 0),
                 })).filter((i) => i.catalog_item_id > 0);
 
-                const latVal = latInput.value !== '' ? Number(latInput.value) : null;
-                const lngVal = lngInput.value !== '' ? Number(lngInput.value) : null;
+                const isNewPosko = !poskoSelect.value;
+                const latVal = isNewPosko && latInput.value !== '' ? Number(latInput.value) : null;
+                const lngVal = isNewPosko && lngInput.value !== '' ? Number(lngInput.value) : null;
 
                 const payload = {
                     posko_id: poskoSelect.value ? Number(poskoSelect.value) : null,
-                    new_posko_name: !poskoSelect.value ? document.getElementById('new-posko-name').value.trim() || null : null,
-                    new_posko_address: !poskoSelect.value && presetEl.selectedOptions[0] && presetEl.value ? presetEl.selectedOptions[0].dataset.label : (!poskoSelect.value ? 'Kota Cilegon (Titik Peta)' : null),
+                    new_posko_name: isNewPosko ? document.getElementById('new-posko-name').value.trim() || null : null,
+                    new_posko_address: isNewPosko
+                        ? (presetEl.value && presetEl.selectedOptions[0] ? presetEl.selectedOptions[0].dataset.label : 'Kota Cilegon (Titik Peta)')
+                        : null,
                     new_posko_lat: latVal,
                     new_posko_lng: lngVal,
                     donor_name: document.getElementById('donor-name').value.trim() || null,

@@ -203,11 +203,11 @@
     </section>
 
     {{-- Edit & Approve Modal --}}
-    <div id="edit-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
-        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+    <div id="edit-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+        <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
             <div class="flex items-center justify-between">
                 <h2 id="edit-modal-title" class="text-base font-bold text-[#111816]">Edit &amp; Approve Alokasi</h2>
-                <button type="button" data-close-modal="edit-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0]">
+                <button type="button" data-close-modal="edit-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
                     <x-icon name="x" class="w-4 h-4" />
                 </button>
             </div>
@@ -240,11 +240,11 @@
     </div>
 
     {{-- Execute Modal --}}
-    <div id="exec-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="exec-modal-title">
-        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+    <div id="exec-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="exec-modal-title">
+        <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
             <div class="flex items-center justify-between">
                 <h2 id="exec-modal-title" class="text-base font-bold text-[#111816]">Konfirmasi Eksekusi Lapangan</h2>
-                <button type="button" data-close-modal="exec-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0]">
+                <button type="button" data-close-modal="exec-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
                     <x-icon name="x" class="w-4 h-4" />
                 </button>
             </div>

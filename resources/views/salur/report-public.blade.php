@@ -62,7 +62,7 @@
         <section class="surface-card p-4 mb-6 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Hash Integritas Kanonis (SHA-256)</p>
+                    <p class="text-[11px] font-semibold text-[#5F6E69]">Hash Integritas Kanonis (SHA-256)</p>
                     <p id="expected-hash" class="font-mono text-xs text-[#111816] break-all mt-0.5">{{ $report->snapshot_hash }}</p>
                 </div>
                 <div class="flex flex-wrap gap-2 shrink-0 no-print">
@@ -109,7 +109,7 @@
                     <h2 class="text-base font-bold text-[#111816]">Ringkasan Eksekusi dalam Snapshot</h2>
 
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#5F6E69] mb-2">Redistribusi Antar-Posko (Selesai)</h3>
+                        <h3 class="text-xs font-bold text-[#5F6E69] mb-2">Redistribusi Antar-Posko (Selesai)</h3>
                         @if (empty($snap['executed_transfers']))
                             <p class="text-xs text-[#5F6E69]">Belum ada transfer antar-posko yang selesai saat snapshot ini dikunci.</p>
                         @else
@@ -125,7 +125,7 @@
                     </div>
 
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#5F6E69] mb-2">Belanja Tunai (Selesai)</h3>
+                        <h3 class="text-xs font-bold text-[#5F6E69] mb-2">Belanja Tunai (Selesai)</h3>
                         @if (empty($snap['executed_purchases']))
                             <p class="text-xs text-[#5F6E69]">Belum ada belanja tunai yang selesai saat snapshot ini dikunci.</p>
                         @else

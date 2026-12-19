@@ -8,6 +8,7 @@ use App\Models\CatalogItem;
 use App\Models\DonationEntry;
 use App\Models\InventoryItem;
 use App\Models\Posko;
+use App\Models\User;
 use App\Services\AllocationOrchestratorService;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
@@ -27,6 +28,8 @@ class SalurLogisticsTest extends TestCase
 
     private function bootstrapSession(string $role = 'COORDINATOR'): Campaign
     {
+        $user = User::factory()->create(['role' => $role]);
+        $this->actingAs($user);
         $this->withSession(['demo_role' => $role]);
         $this->getJson('/api/demo/bootstrap')->assertOk();
         $sessionId = session('demo_session_id');
@@ -356,11 +359,11 @@ class SalurLogisticsTest extends TestCase
         $this->assertSame('CANCELLED', AllocationItem::find($oldPendingId)->decision);
     }
 
-    /** @test Smoke render all 10 P0 routes with HTTP 200 */
-    public function test_all_10_routes_render_http_200(): void
+    /** @test Smoke render all main routes with HTTP 200 */
+    public function test_all_main_routes_render_http_200(): void
     {
         $this->bootstrapSession('COORDINATOR');
-        $routes = ['/', '/peta', '/dashboard', '/intake', '/inventaris', '/alokasi', '/verifikasi', '/approval', '/laporan/draft', '/laporan'];
+        $routes = ['/', '/portal', '/peta', '/dashboard', '/intake', '/inventaris', '/alokasi', '/verifikasi', '/approval', '/laporan/draft', '/laporan'];
         foreach ($routes as $url) {
             $this->get($url)->assertOk();
         }
@@ -403,5 +406,56 @@ class SalurLogisticsTest extends TestCase
         // Alokasi page displays Kas Dihemat value (20 Selimut x Rp 60.000 = Rp 1.200.000)
         $this->withSession(['demo_role' => 'COORDINATOR']);
         $this->get('/alokasi')->assertOk()->assertSee('Rp 1.200.000');
+    }
+
+    /** @test New posko at coordinates shared with an existing posko is returned by the live map and rendered */
+    public function test_new_posko_with_shared_coordinates_appears_on_map(): void
+    {
+        $campaign = $this->bootstrapSession('VOLUNTEER');
+        $existing = $campaign->poskos()->firstOrFail();
+        $cat = $campaign->catalogItems()->firstOrFail();
+
+        $res = $this->postJson('/api/intake/commit', [
+            'new_posko_name' => 'Posko Maju',
+            'new_posko_address' => 'Kecamatan Citangkil (Cilegon Barat)',
+            'new_posko_lat' => $existing->latitude,
+            'new_posko_lng' => $existing->longitude,
+            'physical_checked' => true,
+            'items' => [['catalog_item_id' => $cat->id, 'operation' => 'ADD_DELTA', 'qty' => 5]],
+        ])->assertStatus(201);
+
+        $newId = $res->json('posko_id');
+        $this->assertNotNull($newId);
+        $this->assertNotSame($existing->id, $newId);
+
+        $newPosko = Posko::findOrFail($newId);
+        $this->assertEqualsWithDelta($existing->latitude, $newPosko->latitude, 0.00001);
+        $this->assertEqualsWithDelta($existing->longitude, $newPosko->longitude, 0.00001);
+
+        $livePoskos = $this->getJson('/api/map/live')->assertOk()->json('poskos');
+        $this->assertCount(4, $livePoskos);
+        $mapPosko = collect($livePoskos)->firstWhere('id', $newId);
+        $this->assertNotNull($mapPosko);
+        $this->assertSame('Posko Maju', $mapPosko['name']);
+        $this->assertEqualsWithDelta((float) $existing->latitude, (float) $mapPosko['latitude'], 0.00001);
+        $this->assertEqualsWithDelta((float) $existing->longitude, (float) $mapPosko['longitude'], 0.00001);
+
+        $this->get('/peta')->assertOk()->assertSee('Posko Maju');
+    }
+
+    /** @test Intake page keeps the destination mini map outside the new-posko-only fields */
+    public function test_intake_map_is_available_for_existing_and_new_posko(): void
+    {
+        $this->bootstrapSession('VOLUNTEER');
+
+        $html = $this->get('/intake')->assertOk()->getContent();
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($html);
+        $xpath = new \DOMXPath($dom);
+
+        $mapNode = $xpath->query('//*[@id="intake-pin-map"]')->item(0);
+        $this->assertNotNull($mapNode);
+        $this->assertNull($xpath->query('ancestor::*[@id="new-posko-fields"]', $mapNode)->item(0));
+        $this->assertNotNull($xpath->query('//*[@id="selected-posko-preview"]')->item(0));
     }
 }
