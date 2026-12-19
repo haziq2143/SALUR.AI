@@ -105,7 +105,7 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()
-            ->route('portal')
+            ->route('home')
             ->with('auth_success', 'Kamu sudah keluar dari akun.');
     }
 }

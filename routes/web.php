@@ -6,7 +6,7 @@ use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
 
 // Public landing page
-Route::get('/', [PageController::class, 'portal'])->name('portal');
+Route::get('/', [PageController::class, 'landing'])->name('home');
 
 // Guest-only authentication routes
 Route::middleware('guest')->group(function () {
@@ -20,6 +20,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+    Route::get('/portal', [PageController::class, 'portal'])->name('portal');
     Route::get('/peta', [PageController::class, 'map'])->name('peta');
     Route::get('/laporan', [PageController::class, 'reportPublic'])->name('laporan');
     Route::get('/dashboard', [PageController::class, 'dashboard'])->name('dashboard');

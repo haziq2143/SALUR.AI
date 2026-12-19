@@ -21,6 +21,7 @@ class AuthFlowTest extends TestCase
     public function test_guests_cannot_access_main_feature_pages(): void
     {
         $protectedRoutes = [
+            '/portal',
             '/peta',
             '/laporan',
             '/dashboard',
@@ -64,7 +65,8 @@ class AuthFlowTest extends TestCase
         $user = User::where('email', 'rina@example.test')->firstOrFail();
         $this->assertTrue(Hash::check('password123', $user->password));
 
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')->assertOk()->assertSee('href="'.route('portal').'"', false);
+        $this->get('/portal')->assertOk()->assertSee('Kebutuhan Mendesak Saat Ini');
         $this->get('/peta')->assertOk();
     }
 

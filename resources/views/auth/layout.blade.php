@@ -94,11 +94,11 @@
 
     {{-- Top Minimal Header --}}
     <header class="relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 sm:px-8 pt-6 pb-4">
-        <a href="{{ route('portal') }}" class="flex items-center gap-2.5 group">
+        <a href="{{ route('home') }}" class="flex items-center gap-2.5 group">
             <span class="grid h-10 w-10 place-items-center rounded-full bg-[#17130e] text-sm font-extrabold text-white shadow-sm transition-transform group-hover:scale-105">S</span>
             <span class="text-lg font-bold tracking-tight text-[#17130e]">SALUR<span class="text-[#1557d6]">.AI</span></span>
         </a>
-        <a href="{{ route('portal') }}" class="inline-flex items-center gap-1.5 rounded-full border border-[#d6cfc2] bg-white/85 px-4 py-2 text-xs font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
+        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 rounded-full border border-[#d6cfc2] bg-white/85 px-4 py-2 text-xs font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
             <span aria-hidden="true">←</span>
             <span>Kembali ke beranda</span>
         </a>

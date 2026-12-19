@@ -359,11 +359,11 @@ class SalurLogisticsTest extends TestCase
         $this->assertSame('CANCELLED', AllocationItem::find($oldPendingId)->decision);
     }
 
-    /** @test Smoke render all 10 P0 routes with HTTP 200 */
-    public function test_all_10_routes_render_http_200(): void
+    /** @test Smoke render all main routes with HTTP 200 */
+    public function test_all_main_routes_render_http_200(): void
     {
         $this->bootstrapSession('COORDINATOR');
-        $routes = ['/', '/peta', '/dashboard', '/intake', '/inventaris', '/alokasi', '/verifikasi', '/approval', '/laporan/draft', '/laporan'];
+        $routes = ['/', '/portal', '/peta', '/dashboard', '/intake', '/inventaris', '/alokasi', '/verifikasi', '/approval', '/laporan/draft', '/laporan'];
         foreach ($routes as $url) {
             $this->get($url)->assertOk();
         }
