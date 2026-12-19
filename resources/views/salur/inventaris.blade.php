@@ -4,6 +4,10 @@
 @section('page_title', 'Inventaris Matriks Surplus-Defisit')
 
 @section('header_actions')
+    <a href="{{ route('inventaris.csv') }}" class="btn-secondary">
+        <x-icon name="download" class="w-4 h-4" />
+        <span>Unduh CSV</span>
+    </a>
     <a href="{{ route('verifikasi') }}" class="btn-secondary">
         <x-icon name="clipboard-check" class="w-4 h-4" />
         <span>Verifikasi &amp; Opname</span>
@@ -84,7 +88,7 @@
                                     </td>
                                     @if ($activeRole === 'COORDINATOR')
                                         <td class="px-3 py-3 text-right">
-                                            <button type="button" data-save-inv="{{ $it['id'] }}" class="px-2.5 py-1.5 rounded-[6px] bg-[#0F4C45] hover:bg-[#0B3934] text-white text-xs font-semibold">
+                                            <button type="button" data-save-inv="{{ $it['id'] }}" class="relative overflow-hidden px-2.5 py-1.5 rounded-[6px] bg-[#0F4C45] hover:bg-[#0B3934] text-white text-xs font-semibold">
                                                 Simpan
                                             </button>
                                         </td>
@@ -108,7 +112,7 @@
                 const targetQty = Number(row.querySelector('.inv-target').value || 0);
                 const priceRaw = row.querySelector('.inv-price').value.trim();
 
-                btn.disabled = true;
+                const restore = window.SalurApp.setButtonProgress(btn, 'Menyimpan...');
                 try {
                     await window.SalurApp.apiFetch(`/api/inventory/${id}`, {
                         method: 'PATCH',
@@ -117,11 +121,12 @@
                             est_unit_price: priceRaw === '' ? null : Number(priceRaw),
                         }),
                     });
+                    window.SalurApp.setButtonSuccess(btn, 'Tersimpan');
                     window.SalurApp.showToast('Target/harga diperbarui. Memuat ulang matriks.', 'success');
-                    window.setTimeout(() => window.location.reload(), 550);
+                    window.setTimeout(() => window.location.reload(), 650);
                 } catch (err) {
                     window.SalurApp.showToast(err.message, 'error');
-                    btn.disabled = false;
+                    restore();
                 }
             });
         });

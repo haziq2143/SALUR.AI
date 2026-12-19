@@ -7,15 +7,18 @@ use App\Models\InventoryItem;
 use App\Models\Posko;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
+use App\Services\MapSnapshotService;
 use App\Services\TransparencyReportService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PageController extends Controller
 {
     public function __construct(
         private DemoSessionService $demoSession,
         private LogisticsCalculator $calc,
+        private MapSnapshotService $mapSnapshot,
         private TransparencyReportService $reporter,
     ) {}
 
@@ -47,59 +50,9 @@ class PageController extends Controller
         ];
     }
 
-    private function enrichedPoskos($campaign): array
+    private function enrichedPoskos($campaign, bool $stripSensitive = false): array
     {
-        $crit = $campaign->critical_threshold;
-        $surp = $campaign->surplus_threshold;
-
-        $latestPlan = $campaign->allocationPlans()->latest('id')->first();
-        $redirectMap = [];
-        if ($latestPlan) {
-            foreach ($latestPlan->items()->where('allocation_type', 'DONOR_REDIRECT')->get() as $it) {
-                $redirectMap[$it->target_posko_id . ':' . $it->catalog_item_id] = $it->suggested_qty;
-            }
-        }
-
-        return $campaign->poskos()
-            ->with('inventoryItems.catalogItem')
-            ->orderBy('id')
-            ->get()
-            ->map(function (Posko $p) use ($crit, $surp, $redirectMap) {
-                $items = $p->inventoryItems->sortBy(fn ($i) => $i->catalogItem->name)->map(function (InventoryItem $inv) use ($crit, $surp, $redirectMap, $p) {
-                    $m = $this->calc->computeItemMetrics($inv, $crit, $surp);
-                    $key = $p->id . ':' . $inv->catalog_item_id;
-                    return array_merge($m, [
-                        'id' => $inv->id,
-                        'catalog_item_id' => $inv->catalog_item_id,
-                        'item_name' => $inv->catalogItem->name,
-                        'category' => $inv->catalogItem->category,
-                        'base_unit' => $inv->catalogItem->base_unit,
-                        'is_essential' => $inv->catalogItem->is_essential,
-                        'target_qty' => $inv->target_qty,
-                        'verified_qty' => $inv->verified_qty,
-                        'damaged_qty' => $inv->damaged_qty,
-                        'expired_qty' => $inv->expired_qty,
-                        'reserved_qty' => $inv->reserved_qty,
-                        'pending_verify_qty' => $inv->pending_verify_qty,
-                        'est_unit_price' => $inv->est_unit_price ?? $inv->catalogItem->default_est_price,
-                        'last_verified_at_wib' => $inv->last_verified_at?->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB',
-                        'last_verified_by' => $inv->last_verified_by,
-                        'donor_redirect_qty' => ($redirectMap[$key] ?? 0) > 0 && $m['gap'] > 0 ? $m['gap'] : 0,
-                    ]);
-                })->values()->all();
-
-                return [
-                    'id' => $p->id,
-                    'name' => $p->name,
-                    'address_label' => $p->address_label,
-                    'latitude' => $p->latitude,
-                    'longitude' => $p->longitude,
-                    'headcount_kk' => $p->headcount_kk,
-                    'vulnerable_groups' => $p->vulnerable_groups,
-                    'status' => $this->calc->computePoskoStatus($p->inventoryItems, $crit, $surp),
-                    'items' => $items,
-                ];
-            })->all();
+        return $this->mapSnapshot->enrichedPoskos($campaign, $stripSensitive);
     }
 
     public function portal(Request $request): View
@@ -132,48 +85,14 @@ class PageController extends Controller
     public function map(Request $request): View
     {
         $data = $this->shared($request, 'peta');
-        $poskos = $this->enrichedPoskos($data['campaign']);
+        $live = $this->mapSnapshot->buildLivePayload($data['campaign'], $data['activeRole']);
         $catalog = $data['campaign']->catalogItems()->orderBy('name')->get();
-        $latestPlan = $data['campaign']->allocationPlans()->with(['items.sourcePosko', 'items.targetPosko', 'items.catalogItem'])->latest('id')->first();
-
-        $transfers = [];
-        if ($latestPlan) {
-            foreach ($latestPlan->items->where('allocation_type', 'REDISTRIBUTION')->whereIn('decision', ['PENDING', 'APPROVED', 'EXECUTED']) as $t) {
-                if ($t->sourcePosko?->latitude !== null && $t->targetPosko?->latitude !== null) {
-                    $distKm = $this->calc->haversineKm(
-                        $t->sourcePosko->latitude,
-                        $t->sourcePosko->longitude,
-                        $t->targetPosko->latitude,
-                        $t->targetPosko->longitude
-                    );
-                    $transfers[] = [
-                        'catalog_item_id' => $t->catalog_item_id,
-                        'from_lat' => $t->sourcePosko->latitude,
-                        'from_lng' => $t->sourcePosko->longitude,
-                        'from_name' => $t->sourcePosko->name,
-                        'to_lat' => $t->targetPosko->latitude,
-                        'to_lng' => $t->targetPosko->longitude,
-                        'to_name' => $t->targetPosko->name,
-                        'item' => $t->catalogItem->name,
-                        'unit' => $t->catalogItem->base_unit,
-                        'qty' => $t->approved_qty ?? $t->suggested_qty,
-                        'decision' => $t->decision,
-                        'distance_km' => is_finite($distKm) ? round($distKm, 1) : null,
-                    ];
-                }
-            }
-        }
-
-        // Strip vulnerable_groups when viewing as public DONOR
-        $publicSafePoskos = $data['activeRole'] === 'DONOR'
-            ? array_map(fn ($p) => array_merge($p, ['vulnerable_groups' => null]), $poskos)
-            : $poskos;
 
         return view('salur.map', array_merge($data, [
-            'poskos' => $publicSafePoskos,
+            'poskos' => $live['poskos'],
             'catalog' => $catalog,
-            'transfers' => $transfers,
-            'updatedAtWib' => now()->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB',
+            'transfers' => $live['transfers'],
+            'updatedAtWib' => $live['updated_at_wib'],
         ]));
     }
 
@@ -229,6 +148,53 @@ class PageController extends Controller
         ]));
     }
 
+    public function exportInventoryCsv(Request $request): StreamedResponse
+    {
+        $campaign = $this->demoSession->resolveCampaign($request);
+        $poskos = $this->mapSnapshot->enrichedPoskos($campaign, true);
+
+        $safeCsvCell = static function (string|int|float|null $val): string {
+            $str = (string) ($val ?? '');
+            if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                return "'" . $str;
+            }
+            return $str;
+        };
+
+        $filename = 'salur-ai-inventaris-' . now()->timezone('Asia/Jakarta')->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($poskos, $safeCsvCell) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['Posko', 'Wilayah', 'KK', 'Item', 'Satuan', 'Pending Cek Fisik', 'Verified', 'Rusak', 'Kedaluwarsa', 'Reserved', 'Tersedia', 'Target', 'Gap', 'Surplus Transferable', 'Est Harga (Rp)', 'Status', 'Persen']);
+            foreach ($poskos as $p) {
+                foreach ($p['items'] as $it) {
+                    fputcsv($out, [
+                        $safeCsvCell($p['name']),
+                        $safeCsvCell($p['address_label']),
+                        $p['headcount_kk'],
+                        $safeCsvCell($it['item_name']),
+                        $safeCsvCell($it['base_unit']),
+                        $it['pending_verify_qty'],
+                        $it['verified_qty'],
+                        $it['damaged_qty'],
+                        $it['expired_qty'],
+                        $it['reserved_qty'],
+                        $it['stok_tersedia'],
+                        $it['target_qty'],
+                        $it['gap'],
+                        $it['max_transferable'],
+                        $it['est_unit_price'] ?? '',
+                        $safeCsvCell($it['status']),
+                        $it['persen_ui'] === null ? '' : $it['persen_ui'] . '%',
+                    ]);
+                }
+            }
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function alokasi(Request $request): View
     {
         $data = $this->shared($request, 'alokasi');
@@ -243,8 +209,18 @@ class PageController extends Controller
                 ->first();
         }
 
+        $savedByRedistribution = 0;
+        if ($latestPlan) {
+            foreach ($latestPlan->items->where('allocation_type', 'REDISTRIBUTION') as $r) {
+                $qty = (int) ($r->executed_qty ?? $r->approved_qty ?? $r->suggested_qty);
+                $unitEst = (int) ($r->catalogItem?->default_est_price ?? 0);
+                $savedByRedistribution += $qty * $unitEst;
+            }
+        }
+
         return view('salur.alokasi', array_merge($data, [
             'latestPlan' => $latestPlan,
+            'savedByRedistribution' => $savedByRedistribution,
             'poskoContext' => $poskoContext,
         ]));
     }

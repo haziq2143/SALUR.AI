@@ -106,20 +106,20 @@
                         {{-- Action Bar --}}
                         <div class="pt-2 flex flex-wrap items-center gap-2 border-t border-[#E2E7E5]">
                             @if ($it->decision === 'PENDING' && $activeRole === 'COORDINATOR')
-                                <button type="button" data-quick-approve="{{ $it->id }}" class="btn-primary text-xs min-h-[36px]">
-                                    <x-icon name="check" class="w-3.5 h-3.5" />
-                                    <span>Approve</span>
-                                </button>
-                                <button type="button"
-                                        data-open-edit="{{ $it->id }}"
-                                        data-item-name="{{ $it->catalogItem->name }}"
-                                        data-type="{{ $it->allocation_type }}"
-                                        data-qty="{{ $displayQty }}"
-                                        data-price="{{ $unitPrice }}"
-                                        data-unit="{{ $it->catalogItem->base_unit }}"
-                                        class="btn-secondary text-xs min-h-[36px]">
-                                    Edit &amp; Approve
-                                </button>
+                                    <button type="button" data-quick-approve="{{ $it->id }}" class="btn-primary text-xs min-h-[36px]">
+                                        <x-icon name="check" class="w-3.5 h-3.5" />
+                                        <span>Setujui</span>
+                                    </button>
+                                    <button type="button"
+                                            data-open-edit="{{ $it->id }}"
+                                            data-item-name="{{ $it->catalogItem->name }}"
+                                            data-type="{{ $it->allocation_type }}"
+                                            data-qty="{{ $displayQty }}"
+                                            data-price="{{ $unitPrice }}"
+                                            data-unit="{{ $it->catalogItem->base_unit }}"
+                                            class="btn-secondary text-xs min-h-[36px]">
+                                        Ubah &amp; Setujui
+                                    </button>
                                 <button type="button" data-reject="{{ $it->id }}" class="btn-danger-outline text-xs">Tolak</button>
                             @elseif ($it->decision === 'STALE' && $activeRole === 'COORDINATOR')
                                 <button type="button" data-recalc="{{ $it->id }}" class="btn-hitl text-xs min-h-[36px]">
@@ -150,7 +150,7 @@
                                             data-unit="{{ $it->catalogItem->base_unit }}"
                                             class="btn-primary text-xs min-h-[36px]">
                                         <x-icon name="check-circle" class="w-3.5 h-3.5" />
-                                        <span>Mark as Executed</span>
+                                        <span>Konfirmasi Selesai (Executed)</span>
                                     </button>
                                 @endif
                                 @if ($activeRole === 'COORDINATOR')
@@ -203,7 +203,7 @@
     </section>
 
     {{-- Edit & Approve Modal --}}
-    <div id="edit-modal" data-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div id="edit-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
         <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
             <div class="flex items-center justify-between">
                 <h2 id="edit-modal-title" class="text-base font-bold text-[#111816]">Edit &amp; Approve Alokasi</h2>
@@ -240,7 +240,7 @@
     </div>
 
     {{-- Execute Modal --}}
-    <div id="exec-modal" data-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="exec-modal-title">
+    <div id="exec-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="exec-modal-title">
         <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
             <div class="flex items-center justify-between">
                 <h2 id="exec-modal-title" class="text-base font-bold text-[#111816]">Konfirmasi Eksekusi Lapangan</h2>
@@ -276,17 +276,18 @@
 @push('scripts')
     <script>
         const decide = async (id, body, btn) => {
-            if (btn) btn.disabled = true;
+            const restore = btn ? window.SalurApp.setButtonProgress(btn, 'Memproses...') : () => {};
             try {
                 await window.SalurApp.apiFetch(`/api/allocations/items/${id}/decision`, {
                     method: 'POST',
                     body: JSON.stringify(body),
                 });
+                if (btn) window.SalurApp.setButtonSuccess(btn, 'Tersimpan');
                 window.SalurApp.showToast('Keputusan tersimpan.', 'success');
-                window.setTimeout(() => window.location.reload(), 550);
+                window.setTimeout(() => window.location.reload(), 650);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
-                if (btn) btn.disabled = false;
+                restore();
             }
         };
 
@@ -297,15 +298,29 @@
             btn.addEventListener('click', () => decide(btn.dataset.recalc, { action: 'RECALCULATE_STALE' }, btn))
         );
         document.querySelectorAll('[data-reject]').forEach((btn) =>
-            btn.addEventListener('click', () => {
-                const note = window.prompt('Alasan menolak item alokasi ini (opsional):', 'Tidak prioritas saat ini');
-                if (note === null) return;
-                decide(btn.dataset.reject, { action: 'REJECT', decision_note: note }, btn);
+            btn.addEventListener('click', async () => {
+                const { confirmed, value } = await window.SalurApp.confirmDialog({
+                    title: 'Tolak Item Alokasi?',
+                    message: 'Item ini akan ditandai DITOLAK dan tidak lagi masuk antrean persetujuan.',
+                    confirmText: 'Tolak Item',
+                    variant: 'danger',
+                    showInput: true,
+                    inputLabel: 'Alasan penolakan (opsional)',
+                    inputDefault: 'Tidak prioritas saat ini',
+                });
+                if (!confirmed) return;
+                decide(btn.dataset.reject, { action: 'REJECT', decision_note: value || 'Ditolak oleh koordinator.' }, btn);
             })
         );
         document.querySelectorAll('[data-cancel-alloc]').forEach((btn) =>
-            btn.addEventListener('click', () => {
-                if (!window.confirm('Batalkan reservasi stok/kas pada alokasi ini?')) return;
+            btn.addEventListener('click', async () => {
+                const { confirmed } = await window.SalurApp.confirmDialog({
+                    title: 'Batalkan Reservasi?',
+                    message: 'Reservasi stok sumber atau saldo kas pada item ini akan dilepas kembali ke saldo tersedia.',
+                    confirmText: 'Ya, Batalkan Reservasi',
+                    variant: 'danger',
+                });
+                if (!confirmed) return;
                 decide(btn.dataset.cancelAlloc, { action: 'CANCEL' }, btn);
             })
         );
@@ -367,6 +382,8 @@
 
         document.getElementById('exec-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+            const restore = window.SalurApp.setButtonProgress(submitBtn, 'Mencatat...');
             const id = document.getElementById('exec-id').value;
             const type = document.getElementById('exec-type').value;
             const payload = {
@@ -381,10 +398,12 @@
                     method: 'POST',
                     body: JSON.stringify(payload),
                 });
+                window.SalurApp.setButtonSuccess(submitBtn, 'Selesai');
                 window.SalurApp.showToast('Eksekusi berhasil dikonfirmasi. Stok dan kas telah diperbarui.', 'success');
-                window.setTimeout(() => window.location.reload(), 600);
+                window.setTimeout(() => window.location.reload(), 650);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
+                restore();
             }
         });
     </script>

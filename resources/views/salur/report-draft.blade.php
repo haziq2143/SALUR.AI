@@ -120,14 +120,15 @@
 @push('scripts')
     <script>
         const createDraft = async (btn) => {
-            btn.disabled = true;
+            const restore = window.SalurApp.setButtonProgress(btn, 'Membuat Draf...');
             try {
                 await window.SalurApp.apiFetch('/api/reports/draft', { method: 'POST' });
+                window.SalurApp.setButtonSuccess(btn, 'Draf Siap');
                 window.SalurApp.showToast('Draf laporan kumulatif berhasil dibuat.', 'success');
-                window.setTimeout(() => window.location.reload(), 550);
+                window.setTimeout(() => window.location.reload(), 650);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
-                btn.disabled = false;
+                restore();
             }
         };
         document.getElementById('btn-generate-draft')?.addEventListener('click', (e) => createDraft(e.currentTarget));
@@ -135,6 +136,8 @@
 
         document.getElementById('publish-report-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+            const restore = window.SalurApp.setButtonProgress(submitBtn, 'Mempublikasikan...');
             const ackEl = document.getElementById('ack-pending');
             const draftId = @json($draft?->id);
             try {
@@ -145,10 +148,12 @@
                         ack_pending: ackEl ? ackEl.checked : false,
                     }),
                 });
+                window.SalurApp.setButtonSuccess(submitBtn, 'Dipublikasikan');
                 window.SalurApp.showToast('Snapshot laporan berhasil dipublikasikan.', 'success');
-                window.setTimeout(() => window.location.href = '{{ route('laporan') }}', 700);
+                window.setTimeout(() => window.location.href = '{{ route('laporan') }}', 750);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
+                restore();
             }
         });
     </script>

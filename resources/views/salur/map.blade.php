@@ -12,9 +12,10 @@
         <x-icon name="refresh-cw" class="w-3.5 h-3.5" />
         <span>Segarkan</span>
     </button>
-    <div class="inline-flex rounded-[6px] border border-[#C9D2CF] bg-white p-0.5" role="group" aria-label="Pilih mode tampilan peta">
-        <button type="button" id="btn-mode-map" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-[#0F4C45] text-white">Peta Interaktif</button>
-        <button type="button" id="btn-mode-list" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold text-[#46544F] hover:bg-[#EEF1F0]">Mode Daftar Posko</button>
+    <div id="map-mode-switch" class="salur-split-switch" data-mode="map" role="group" aria-label="Pilih mode tampilan peta">
+        <span class="salur-split-thumb" aria-hidden="true"></span>
+        <button type="button" id="btn-mode-map" class="salur-split-btn text-white">Peta Interaktif</button>
+        <button type="button" id="btn-mode-list" class="salur-split-btn text-[#46544F] hover:text-[#111816]">Daftar Posko</button>
     </div>
 @endsection
 
@@ -114,9 +115,12 @@
                     <span class="text-[#5F6E69]">Koordinat</span>
                     <span class="font-mono text-[11px] text-[#46544F]" id="insp-coords">-</span>
                 </div>
-                <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <button type="button" id="btn-focus-posko" class="text-[11px] font-semibold text-[#0F4C45] hover:underline">Fokus di Peta</button>
-                    <a id="insp-osm-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#1D4ED8] hover:underline">Buka di OpenStreetMap</a>
+                    <div class="flex items-center gap-3">
+                        <a id="insp-osm-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#1D4ED8] hover:underline">OpenStreetMap</a>
+                        <a id="insp-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#047857] hover:underline">Rute Google Maps</a>
+                    </div>
                 </div>
             </div>
 
@@ -220,12 +224,21 @@
                 document.getElementById('insp-coords').textContent =
                     hasCoords ? `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}` : 'Belum ada koordinat';
                 const osmLink = document.getElementById('insp-osm-link');
+                const gmapsLink = document.getElementById('insp-gmaps-link');
                 if (osmLink) {
                     if (hasCoords) {
                         osmLink.href = `https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=16/${p.latitude}/${p.longitude}`;
                         osmLink.classList.remove('hidden');
                     } else {
                         osmLink.classList.add('hidden');
+                    }
+                }
+                if (gmapsLink) {
+                    if (hasCoords) {
+                        gmapsLink.href = `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
+                        gmapsLink.classList.remove('hidden');
+                    } else {
+                        gmapsLink.classList.add('hidden');
                     }
                 }
 
@@ -307,9 +320,15 @@
                 });
 
                 if (fitBounds && bounds.length > 0 && !hasFittedOnce) {
-                    mapInstance.fitBounds(bounds, { padding: [55, 55], maxZoom: 14 });
+                    mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
                     hasFittedOnce = true;
                 }
+            };
+
+            const syncZoomLabelMode = () => {
+                const mapEl = document.getElementById('salur-map');
+                if (!mapInstance || !mapEl) return;
+                mapEl.classList.toggle('salur-map-compact', mapInstance.getZoom() < 12);
             };
 
             const setSyncStatus = (text, ok = true) => {
@@ -360,20 +379,22 @@
             const btnMap = document.getElementById('btn-mode-map');
             const btnList = document.getElementById('btn-mode-list');
 
+            const modeSwitch = document.getElementById('map-mode-switch');
             const setMode = (mode) => {
+                if (modeSwitch) modeSwitch.dataset.mode = mode;
                 if (mode === 'list') {
                     mapPanel.classList.add('hidden');
                     listPanel.classList.remove('hidden');
-                    btnList.classList.add('bg-[#0F4C45]', 'text-white');
+                    btnList.classList.add('text-white');
                     btnList.classList.remove('text-[#46544F]');
-                    btnMap.classList.remove('bg-[#0F4C45]', 'text-white');
+                    btnMap.classList.remove('text-white');
                     btnMap.classList.add('text-[#46544F]');
                 } else {
                     listPanel.classList.add('hidden');
                     mapPanel.classList.remove('hidden');
-                    btnMap.classList.add('bg-[#0F4C45]', 'text-white');
+                    btnMap.classList.add('text-white');
                     btnMap.classList.remove('text-[#46544F]');
-                    btnList.classList.remove('bg-[#0F4C45]', 'text-white');
+                    btnList.classList.remove('text-white');
                     btnList.classList.add('text-[#46544F]');
                     window.setTimeout(() => mapInstance?.invalidateSize(), 120);
                 }
@@ -425,7 +446,9 @@
                     tiles.addTo(mapInstance);
                     markerLayer = L.layerGroup().addTo(mapInstance);
                     transferLayer = L.layerGroup().addTo(mapInstance);
+                    mapInstance.on('zoomend', syncZoomLabelMode);
                     renderMarkers(true);
+                    syncZoomLabelMode();
                 } catch {
                     document.getElementById('leaflet-map-fallback').classList.remove('hidden');
                     setMode('list');
@@ -443,6 +466,9 @@
             }, 15000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) fetchLiveData(false);
+            });
+            window.addEventListener('salur:sidebar-toggled', () => {
+                mapInstance?.invalidateSize();
             });
         })();
     </script>
