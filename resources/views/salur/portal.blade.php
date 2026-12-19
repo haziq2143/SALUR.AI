@@ -29,6 +29,14 @@
         .phone-shell.is-active { filter:drop-shadow(34px 44px 28px rgba(23,19,14,.30)); }
         @keyframes phone-float { 0%,100% { margin-top:0 } 50% { margin-top:-10px } }
         .phone-shell { animation:phone-float 4.8s ease-in-out infinite; }
+        .scroll-phone-clone { pointer-events:none; z-index:60; will-change:left,top,transform,opacity; }
+        .scroll-phone-clone.in-dock {
+            position:absolute !important;
+            left:50% !important;
+            top:50% !important;
+            transform:translate(-50%,-50%) scale(.72) rotate(-4deg) !important;
+        }
+        #phone-dock { perspective:1200px; }
         .scene-progress { transform-origin:left center; }
         .reveal { opacity:0; transform:translateY(28px); transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1); }
         .reveal.is-visible { opacity:1; transform:none; }
@@ -144,15 +152,19 @@
 
     <section id="cara" class="bg-[#fffdf7] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
         <div class="mx-auto max-w-[1180px]">
-            <div class="reveal grid gap-10 md:grid-cols-[38%_62%]">
+            <div class="reveal grid items-center gap-10 md:grid-cols-[45%_55%]">
+                <div id="phone-dock" class="relative min-h-[620px] overflow-hidden rounded-[28px] bg-[#e9ece7]">
+                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,#fff_0%,#edf0ec_58%,#d7ddd7_100%)]"></div>
+                    <p class="absolute bottom-5 left-0 right-0 text-center text-xs font-bold uppercase tracking-[0.18em] text-[#686158]">SALUR.AI di tangan pengguna</p>
+                </div>
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.22em] text-[#1557d6]">Cara kerja</p>
                     <h2 class="mt-4 text-5xl font-bold leading-[.95] tracking-[-0.04em]">Bantuan bergerak dengan alasan.</h2>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-3">
-                    <article class="rounded-[22px] border border-[#ddd8ce] p-6"><span class="text-5xl font-bold text-[#1557d6]/15">01</span><h3 class="mt-10 text-lg font-bold">Catat & verifikasi</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Relawan mencatat bantuan dan memeriksa kondisi fisik barang.</p></article>
-                    <article class="rounded-[22px] border border-[#ddd8ce] p-6"><span class="text-5xl font-bold text-[#1557d6]/15">02</span><h3 class="mt-10 text-lg font-bold">Cari redistribusi</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Surplus posko dicari lebih dulu sebelum belanja tunai.</p></article>
-                    <article class="rounded-[22px] border border-[#ddd8c1] p-6"><span class="text-5xl font-bold text-[#1557d6]/15">03</span><h3 class="mt-10 text-lg font-bold">Setujui bersama</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Koordinator meninjau dan menyetujui sebelum eksekusi.</p></article>
+                    <div class="mt-8 grid gap-4 sm:grid-cols-3">
+                        <article class="rounded-[22px] border border-[#ddd8ce] p-5"><span class="text-4xl font-bold text-[#1557d6]/15">01</span><h3 class="mt-8 text-base font-bold">Catat & verifikasi</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Relawan mencatat bantuan dan memeriksa kondisi fisik barang.</p></article>
+                        <article class="rounded-[22px] border border-[#ddd8ce] p-5"><span class="text-4xl font-bold text-[#1557d6]/15">02</span><h3 class="mt-8 text-base font-bold">Cari redistribusi</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Surplus dicari lebih dulu sebelum belanja tunai.</p></article>
+                        <article class="rounded-[22px] border border-[#ddd8c1] p-5"><span class="text-4xl font-bold text-[#1557d6]/15">03</span><h3 class="mt-8 text-base font-bold">Setujui bersama</h3><p class="mt-3 text-sm leading-relaxed text-[#686158]">Koordinator meninjau sebelum eksekusi.</p></article>
+                    </div>
                 </div>
             </div>
             <div class="reveal mt-20 flex flex-col items-start justify-between gap-6 rounded-[26px] bg-[#1557d6] px-7 py-9 text-white sm:flex-row sm:items-center sm:px-10">
@@ -175,6 +187,88 @@
     const copy = document.getElementById('story-copy');
     const heroDevice = document.getElementById('hero-device');
     const phone = heroDevice?.querySelector('.phone-shell');
+    const landingShell = document.querySelector('.landing-shell');
+    const phoneDock = document.getElementById('phone-dock');
+    let scrollPhone = null;
+    let phoneDocked = false;
+
+    if (phone && landingShell) {
+        scrollPhone = phone.cloneNode(true);
+        scrollPhone.classList.remove('phone-shell', 'is-active');
+        scrollPhone.classList.add('scroll-phone-clone');
+        scrollPhone.style.position = 'fixed';
+        scrollPhone.style.width = `${phone.getBoundingClientRect().width || 280}px`;
+        scrollPhone.style.left = '-1000px';
+        scrollPhone.style.top = '-1000px';
+        scrollPhone.style.opacity = '0';
+        scrollPhone.style.animation = 'none';
+        scrollPhone.style.marginTop = '0';
+        scrollPhone.style.transform = 'translate(-50%, -50%) rotate(-8deg)';
+        landingShell.appendChild(scrollPhone);
+    }
+
+    const updatePhoneHandoff = () => {
+        if (!phone || !scrollPhone || !heroDevice || !phoneDock) return;
+
+        const heroRect = heroDevice.getBoundingClientRect();
+        const originalPhoneRect = phone.getBoundingClientRect();
+        const dockRect = phoneDock.getBoundingClientRect();
+
+        if (heroRect.bottom > window.innerHeight * .72) {
+            phone.style.opacity = '1';
+            if (phoneDocked) {
+                phoneDock.removeChild(scrollPhone);
+                landingShell.appendChild(scrollPhone);
+                phoneDocked = false;
+            }
+            scrollPhone.style.opacity = '0';
+            scrollPhone.style.position = 'fixed';
+            scrollPhone.style.left = '-1000px';
+            scrollPhone.style.top = '-1000px';
+            return;
+        }
+
+        phone.style.opacity = '0';
+
+        if (dockRect.top < window.innerHeight * .72 && dockRect.bottom > 0) {
+            if (!phoneDocked) {
+                phoneDock.appendChild(scrollPhone);
+                phoneDocked = true;
+            }
+            scrollPhone.style.opacity = '1';
+            scrollPhone.classList.add('in-dock');
+            return;
+        }
+
+        if (phoneDocked) {
+            phoneDock.removeChild(scrollPhone);
+            landingShell.appendChild(scrollPhone);
+            phoneDocked = false;
+        }
+
+        const heroAbsBottom = heroRect.bottom + window.scrollY;
+        const dockAbsTop = dockRect.top + window.scrollY;
+        const start = heroAbsBottom - window.innerHeight * .2;
+        const end = dockAbsTop - window.innerHeight * .55;
+        const p = Math.max(0, Math.min(1, (window.scrollY - start) / Math.max(end - start, 1)));
+
+        scrollPhone.style.position = 'fixed';
+        scrollPhone.style.opacity = `${Math.min(1, p * 3)}`;
+        scrollPhone.classList.remove('in-dock');
+        const startX = heroRect.right > 0
+            ? originalPhoneRect.left + originalPhoneRect.width / 2
+            : window.innerWidth * .75;
+        const startY = heroRect.bottom > 0
+            ? originalPhoneRect.top + originalPhoneRect.height / 2
+            : window.innerHeight * .82;
+        const endX = dockRect.left + dockRect.width / 2;
+        const endY = window.innerHeight * .55;
+        const x = startX + (endX - startX) * p;
+        const y = startY + (endY - startY) * p;
+        scrollPhone.style.left = `${x}px`;
+        scrollPhone.style.top = `${y}px`;
+        scrollPhone.style.transform = `translate(-50%, -50%) scale(${1 - p * .28}) rotate(${-8 + p * 4}deg)`;
+    };
 
     const setStory = () => {
         if (!story || reduceMotion) return;
@@ -234,7 +328,7 @@
     const onScroll = () => {
         if (ticking) return;
         ticking = true;
-        requestAnimationFrame(() => { setStory(); setHero(); ticking=false; });
+        requestAnimationFrame(() => { setStory(); setHero(); updatePhoneHandoff(); ticking=false; });
     };
     window.addEventListener('scroll', onScroll, {passive:true});
     window.addEventListener('resize', onScroll);
