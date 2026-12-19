@@ -1,0 +1,92 @@
+@extends('auth.layout')
+
+@section('title', 'Masuk')
+
+@section('auth_content')
+    <div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#17130e]">Selamat datang kembali</h2>
+        <p class="mt-1.5 text-sm text-[#645d54]">Masuk untuk mengakses peta posko, dasbor, input donasi, dan alokasi AI.</p>
+    </div>
+
+    @if (!empty($needsAuthNotice))
+        <div role="status" class="mt-5 flex items-start gap-3 rounded-2xl border border-[#93c5fd] bg-[#eff6ff] px-4 py-3 text-xs font-medium text-[#1e40af]">
+            <img src="{{ asset('3d/status-info-only.svg') }}" alt="" class="h-6 w-6 shrink-0 mt-0.5">
+            <span>Silakan <strong>masuk</strong> atau <strong>daftar akun</strong> terlebih dahulu untuk membuka fitur utama SALUR.AI.</span>
+        </div>
+    @endif
+
+    @if (session('auth_success'))
+        <div role="status" class="mt-5 flex items-start gap-3 rounded-2xl border border-[#6ee7b7] bg-[#ecfdf5] px-4 py-3 text-xs font-medium text-[#065f46]">
+            <img src="{{ asset('3d/status-executed.svg') }}" alt="" class="h-6 w-6 shrink-0 mt-0.5">
+            <span>{{ session('auth_success') }}</span>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('login.store') }}" data-auth-form class="mt-6 space-y-4">
+        @csrf
+
+        <div>
+            <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-[.1em] text-[#4e473f]">Email</label>
+            <input id="email"
+                   name="email"
+                   type="email"
+                   value="{{ old('email') }}"
+                   autocomplete="email"
+                   required
+                   autofocus
+                   placeholder="nama@email.com"
+                   class="auth-input @error('email') has-error @enderror">
+            @error('email')
+                <p class="mt-1.5 text-xs font-semibold text-[#dc2626]">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <div class="mb-1.5 flex items-center justify-between">
+                <label for="password" class="block text-xs font-bold uppercase tracking-[.1em] text-[#4e473f]">Kata Sandi</label>
+            </div>
+            <div class="relative">
+                <input id="password"
+                       name="password"
+                       type="password"
+                       autocomplete="current-password"
+                       required
+                       placeholder="Masukkan kata sandi"
+                       class="auth-input pr-16 @error('password') has-error @enderror">
+                <button type="button"
+                        data-toggle-password="password"
+                        aria-label="Lihat kata sandi"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1 text-[11px] font-bold text-[#1557d6] hover:bg-[#eff6ff] transition-colors">
+                    Lihat
+                </button>
+            </div>
+            @error('password')
+                <p class="mt-1.5 text-xs font-semibold text-[#dc2626]">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+            <label for="remember" class="inline-flex items-center gap-2 text-xs font-medium text-[#5e574e] cursor-pointer">
+                <input id="remember"
+                       name="remember"
+                       type="checkbox"
+                       value="1"
+                       {{ old('remember') ? 'checked' : '' }}
+                       class="h-4 w-4 rounded border-[#cfc8bc] text-[#1557d6] focus:ring-[#1557d6]">
+                <span>Ingat saya di perangkat ini</span>
+            </label>
+        </div>
+
+        <button type="submit"
+                data-loading-text="Memproses..."
+                class="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#1557d6] px-6 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#0f46b3] transition-colors">
+            <span>Masuk ke SALUR.AI</span>
+            <span aria-hidden="true">→</span>
+        </button>
+    </form>
+
+    <p class="mt-6 text-center text-xs text-[#645d54]">
+        Belum punya akun?
+        <a href="{{ route('register') }}" class="font-bold text-[#1557d6] hover:underline">Daftar sekarang</a>
+    </p>
+@endsection

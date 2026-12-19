@@ -492,16 +492,37 @@ body { overflow-x: clip; }
             </nav>
 
             <div class="flex items-center gap-2.5">
-                <a href="{{ route('laporan') }}" class="hidden sm:inline-flex rounded-full border border-[#d6cfc2] bg-white/80 px-4 py-2 text-xs font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
-                    Laporan
-                </a>
-                <a href="{{ route('peta') }}" class="inline-flex items-center gap-1.5 rounded-full bg-[#17130e] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1557d6] transition-colors shadow-sm">
-                    <span>Lihat posko</span>
-                    <span aria-hidden="true">→</span>
-                </a>
+                @auth
+                    <a href="{{ route('dashboard') }}" class="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#d6cfc2] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
+                        <span class="grid h-6 w-6 place-items-center rounded-full bg-[#1557d6] text-[10px] font-extrabold text-white">
+                            {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                        </span>
+                        <span class="max-w-[110px] truncate">{{ auth()->user()->name }}</span>
+                    </a>
+                    <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 rounded-full bg-[#17130e] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1557d6] transition-colors shadow-sm">
+                        <span>Dasbor</span>
+                        <span aria-hidden="true">→</span>
+                    </a>
+                @else
+                    <a href="{{ route('login') }}" class="inline-flex rounded-full border border-[#d6cfc2] bg-white/90 px-4 py-2 text-xs sm:text-sm font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
+                        Masuk
+                    </a>
+                    <a href="{{ route('register') }}" class="inline-flex items-center gap-1.5 rounded-full bg-[#17130e] px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1557d6] transition-colors shadow-sm">
+                        <span>Daftar</span>
+                        <span aria-hidden="true" class="hidden sm:inline">→</span>
+                    </a>
+                @endauth
             </div>
         </div>
     </header>
+
+    @if (session('auth_success'))
+        <div id="portal-auth-toast" role="status" class="fixed top-20 right-4 sm:right-6 z-50 flex items-center gap-2.5 rounded-2xl border border-[#6ee7b7] bg-[#ecfdf5] px-4 py-3 text-xs font-semibold text-[#065f46] shadow-lg">
+            <img src="{{ asset('3d/status-executed.svg') }}" alt="" class="h-5 w-5 shrink-0">
+            <span>{{ session('auth_success') }}</span>
+            <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup notifikasi" class="ml-1 font-bold text-[#047857] hover:text-[#065f46]">×</button>
+        </div>
+    @endif
 
     {{-- HERO SECTION (Zero Overlap Architecture) --}}
     <section class="relative px-4 sm:px-8 lg:px-10 pt-24 sm:pt-28 pb-16 sm:pb-20">

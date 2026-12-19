@@ -8,6 +8,7 @@ use App\Models\CatalogItem;
 use App\Models\DonationEntry;
 use App\Models\InventoryItem;
 use App\Models\Posko;
+use App\Models\User;
 use App\Services\AllocationOrchestratorService;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
@@ -27,6 +28,8 @@ class SalurLogisticsTest extends TestCase
 
     private function bootstrapSession(string $role = 'COORDINATOR'): Campaign
     {
+        $user = User::factory()->create(['role' => $role]);
+        $this->actingAs($user);
         $this->withSession(['demo_role' => $role]);
         $this->getJson('/api/demo/bootstrap')->assertOk();
         $sessionId = session('demo_session_id');

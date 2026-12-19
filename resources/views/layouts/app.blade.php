@@ -134,6 +134,26 @@
                     </div>
                 </div>
             @endif
+
+            @auth
+                <div class="p-3.5 border-t border-[#E2E7E5] bg-white">
+                    <div class="flex items-center gap-2.5 mb-2.5">
+                        <span class="w-8 h-8 rounded-full bg-[#0F4C45] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                            {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-[#111816] truncate">{{ auth()->user()->name }}</p>
+                            <p class="text-[11px] text-[#5F6E69] truncate">{{ auth()->user()->email }}</p>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 rounded-[8px] border border-[#E2E7E5] bg-[#F7F8F7] hover:bg-[#FEF2F2] hover:border-[#FCA5A5] hover:text-[#B91C1C] px-3 py-2 text-xs font-semibold text-[#46544F] transition-colors">
+                            <span>Keluar Akun</span>
+                        </button>
+                    </form>
+                </div>
+            @endauth
         </aside>
         @endif
 
@@ -180,6 +200,13 @@
                     <h1 class="text-lg font-bold tracking-tight text-[#111816]">@yield('page_title', 'SALUR.AI')</h1>
                     <div class="mt-2 flex flex-wrap gap-2">@yield('header_actions')</div>
                 </div>
+                @endif
+
+                @if (($activeNav ?? '') !== 'portal' && session('auth_success'))
+                    <div role="status" class="mb-4 flex items-center justify-between gap-3 rounded-[10px] border border-[#6EE7B7] bg-[#ECFDF5] px-4 py-2.5 text-xs font-semibold text-[#065F46]">
+                        <span>{{ session('auth_success') }}</span>
+                        <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup pesan" class="font-bold text-[#047857] hover:text-[#065F46]">×</button>
+                    </div>
                 @endif
 
                 @yield('content')
@@ -256,6 +283,25 @@
                 @endforeach
             </div>
         </div>
+        @auth
+            <div class="p-3 border-t border-[#E2E7E5] bg-[#F7F8F7]">
+                <div class="flex items-center gap-2.5 mb-2.5 px-1">
+                    <span class="w-8 h-8 rounded-full bg-[#0F4C45] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-[#111816] truncate">{{ auth()->user()->name }}</p>
+                        <p class="text-[11px] text-[#5F6E69] truncate">{{ auth()->user()->email }}</p>
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="w-full inline-flex items-center justify-center rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-bold text-[#B91C1C]">
+                        Keluar Akun
+                    </button>
+                </form>
+            </div>
+        @endauth
     </aside>
 
     {{-- Toast Notification Container --}}
