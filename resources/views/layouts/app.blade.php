@@ -23,7 +23,7 @@
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
     {{-- Demo Mode Banner --}}
-    <div class="no-print bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
+    <div id="demo-mode-banner" class="no-print bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-semibold">
                 <x-icon name="alert-circle" class="w-4 h-4 shrink-0 text-[#C2410C]" />
@@ -69,8 +69,9 @@
         $currentNav = $activeNav ?? '';
     @endphp
 
-    <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
+    <div class="flex-1 flex {{ ($activeNav ?? '') === 'portal' ? 'w-full' : 'max-w-[1440px] w-full mx-auto' }}">
         {{-- Desktop Sidebar (Icon Rail 256px <-> 68px) --}}
+        @if (($activeNav ?? '') !== 'portal')
         <aside id="desktop-sidebar" class="no-print hidden lg:flex lg:flex-col shrink-0 bg-white border-r border-[#E2E7E5] relative z-20">
             <div class="salur-sidebar-header px-4 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
                 <a href="{{ route('portal') }}" class="inline-flex min-w-0" title="SALUR.AI: Portal Donatur">
@@ -167,10 +168,12 @@
                 </div>
             @endif
         </aside>
+        @endif
 
         {{-- Main column --}}
         <div class="flex-1 flex flex-col min-w-0">
             {{-- Mobile Header --}}
+            @if (($activeNav ?? '') !== 'portal')
             <header class="no-print lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center justify-between">
                 <a href="{{ route('portal') }}" class="inline-flex">
                     <x-brand-logo size="sm" :show-subtitle="false" />
@@ -184,8 +187,10 @@
                     <x-icon name="menu" class="w-5 h-5" />
                 </button>
             </header>
+            @endif
 
             {{-- Desktop compact header --}}
+            @if (($activeNav ?? '') !== 'portal')
             <header class="no-print hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-[#E2E7E5]">
                 <div class="min-w-0">
                     <p class="text-xs font-medium text-[#5F6E69] truncate">{{ $campaign->title ?? 'Kampanye Simulasi' }}</p>
@@ -195,18 +200,22 @@
                     @yield('header_actions')
                 </div>
             </header>
+            @endif
 
             {{-- Page content --}}
-            <main id="main-content" class="flex-1 px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-8 min-w-0">
+            <main id="main-content" class="flex-1 {{ ($activeNav ?? '') === 'portal' ? '' : 'px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-8' }} min-w-0">
+                @if (($activeNav ?? '') !== 'portal')
                 <div class="lg:hidden mb-4">
                     <p class="text-xs font-medium text-[#5F6E69]">{{ $campaign->title ?? 'Kampanye Simulasi' }}</p>
                     <h1 class="text-lg font-bold tracking-tight text-[#111816]">@yield('page_title', 'SALUR.AI')</h1>
                     <div class="mt-2 flex flex-wrap gap-2">@yield('header_actions')</div>
                 </div>
+                @endif
 
                 @yield('content')
             </main>
 
+            @if (($activeNav ?? '') !== 'portal')
             <footer class="border-t border-[#E2E7E5] bg-white px-4 sm:px-8 py-4 pb-24 lg:pb-4 text-xs text-[#5F6E69]">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p>SALUR.AI (PADECO 2026, Tema 01: Produktivitas &amp; Bisnis Sosial). Seluruh angka dan laporan di sesi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.</p>
@@ -217,10 +226,12 @@
                     </div>
                 </div>
             </footer>
+            @endif
         </div>
     </div>
 
     {{-- Mobile Bottom Navigation: 03 Expand Pill (matches navigasimobile.mp4, stays above Leaflet) --}}
+    @if (($activeNav ?? '') !== 'portal')
     <div class="no-print lg:hidden fixed bottom-0 inset-x-0 z-[1050] pointer-events-none px-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
         <nav id="mobile-expand-nav"
              aria-label="Navigasi bawah seluler"
@@ -254,6 +265,7 @@
             @endforeach
         </nav>
     </div>
+    @endif
 
     {{-- Mobile Full Drawer (Smooth Slide, always above Leaflet) --}}
     <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-[1100] bg-black/40"></div>

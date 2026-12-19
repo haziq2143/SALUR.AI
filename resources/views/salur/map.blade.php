@@ -134,7 +134,7 @@
                         <x-icon name="inbox" class="w-3.5 h-3.5" />
                         <span>Catat Logistik</span>
                     </a>
-                    <a href="{{ route('alokasi') }}" class="btn-primary flex-1 text-xs">
+                    <a id="map-ai-suggestion" href="{{ route('alokasi') }}" class="btn-primary flex-1 text-xs">
                         <x-icon name="cpu" class="w-3.5 h-3.5" />
                         <span>Saran AI</span>
                     </a>
@@ -206,6 +206,8 @@
                 const p = poskos.find((x) => Number(x.id) === Number(poskoId));
                 if (!p) return;
                 selectedPoskoId = p.id;
+                const aiLink = document.getElementById('map-ai-suggestion');
+                if (aiLink) aiLink.href = `{{ route('alokasi') }}?posko_id=${encodeURIComponent(p.id)}`;
                 const eff = effectiveStatus(p);
                 const m = statusMeta(eff);
 

@@ -626,12 +626,13 @@ class ApiController extends Controller
     {
         $validated = $request->validate([
             'question' => 'required|string|min:3|max:1000',
+            'posko_id' => 'nullable|integer',
         ]);
 
         $campaign = $this->demoSession->resolveCampaign($request);
 
         try {
-            $result = $this->aiAdvisor->ask($campaign, $validated['question']);
+            $result = $this->aiAdvisor->ask($campaign, $validated['question'], $validated['posko_id'] ?? null);
             return response()->json($result);
         } catch (\RuntimeException $e) {
             return response()->json(['error' => $e->getMessage()], 502);

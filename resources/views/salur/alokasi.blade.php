@@ -20,19 +20,30 @@
     <x-role-notice :allowed="['COORDINATOR']" :active-role="$activeRole" action-label="menjalankan ulang orkestrasi alokasi AI" />
 
     @if ($activeRole === 'COORDINATOR')
-        <section class="surface-card p-5 mb-6" id="ask-ai-panel">
+        <section class="surface-card p-6 mb-6" id="ask-ai-panel">
             <div class="flex items-start justify-between gap-4">
                 <div>
-                    <h2 class="text-base font-bold text-[#111816]">Tanya AI</h2>
-                    <p class="mt-1 text-xs text-[#5F6E69]">Gemini menjawab dari snapshot data tervalidasi. Ia tidak mengubah stok, kas, atau rencana alokasi.</p>
+                    <h2 class="text-xl font-bold text-[#111816]">Tanya AI</h2>
+                    <p class="mt-1 text-sm leading-relaxed text-[#5F6E69]">Gemini menjawab dari snapshot data tervalidasi. Ia tidak mengubah stok, kas, atau rencana alokasi.</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-[4px] bg-[#EEF1F0] text-[#46544F] text-[11px] font-semibold">Gemini Live</span>
+                <span class="shrink-0 px-2 py-1 rounded-[4px] bg-[#EEF1F0] text-[#46544F] text-xs font-semibold">Gemini Live</span>
             </div>
-            <div id="ask-ai-answer" class="hidden mt-4 rounded-[8px] border border-[#DCE5E2] bg-[#F8FAF9] p-4 text-sm whitespace-pre-wrap text-[#46544F]"></div>
-            <p id="ask-ai-snapshot" class="hidden mt-2 text-[11px] text-[#6B7773]"></p>
-            <form id="ask-ai-form" class="mt-4 flex gap-2">
-                <input id="ask-ai-question" type="text" maxlength="1000" required class="field-input flex-1" placeholder="Contoh: posko mana paling prioritas dan kenapa?" />
-                <button id="ask-ai-submit" type="submit" class="btn-hitl shrink-0">Tanya</button>
+            @if (!empty($poskoContext))
+                <div class="mt-4 rounded-[8px] border border-[#83B7AD] bg-[#F3F8F7] px-4 py-3">
+                    <p class="text-sm font-semibold text-[#0F4C45]">Percakapan difokuskan: {{ $poskoContext->name }}</p>
+                    <p class="mt-0.5 text-xs text-[#5F6E69]">Jawaban AI akan membatasi konteks pada posko ini.</p>
+                </div>
+            @endif
+            <div class="mt-4 flex flex-wrap gap-2" aria-label="Pertanyaan cepat">
+                <button type="button" class="ask-ai-chip rounded-full border border-[#C9D2CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#46544F] hover:border-[#0F4C45]" data-question="Posko mana paling kritis dan kenapa?">Posko paling kritis?</button>
+                <button type="button" class="ask-ai-chip rounded-full border border-[#C9D2CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#46544F] hover:border-[#0F4C45]" data-question="Ringkas kebutuhan dan sisa bantuan pada posko ini.">Ringkas posko ini</button>
+                <button type="button" class="ask-ai-chip rounded-full border border-[#C9D2CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#46544F] hover:border-[#0F4C45]" data-question="Apa risiko utama jika rencana ini belum diproses?">Apa risikonya?</button>
+            </div>
+            <div id="ask-ai-answer" class="hidden mt-5 space-y-3"></div>
+            <p id="ask-ai-snapshot" class="hidden mt-2 text-xs text-[#6B7773]"></p>
+            <form id="ask-ai-form" class="mt-5 flex flex-wrap gap-2">
+                <input id="ask-ai-question" type="text" maxlength="1000" required class="field-input flex-1 min-w-[240px] text-base" placeholder="Contoh: posko mana paling prioritas dan kenapa?" />
+                <button id="ask-ai-submit" type="submit" class="btn-hitl shrink-0 text-base px-5">Tanya</button>
             </form>
         </section>
     @endif
@@ -216,7 +227,7 @@
                     </div>
 
                     <details class="rounded-[8px] border border-[#DCE5E2] bg-[#F8FAF9] p-3">
-                        <summary class="cursor-pointer text-xs font-semibold text-[#46544F]">Detail teknis untuk pengembang</summary>
+                        <summary class="cursor-pointer text-xs font-semibold text-[#46544F]">Detail proses (opsional)</summary>
                         <div class="mt-3 space-y-2.5 font-mono text-[10px] leading-relaxed max-h-[380px] overflow-y-auto">
                             @forelse ($traces as $ev)
                                 <div class="border-l-2 border-[#9DB6AF] pl-3 py-0.5">
@@ -241,6 +252,15 @@
 @push('scripts')
     <script>
         const askAiForm = document.getElementById('ask-ai-form');
+        const contextualPoskoId = new URLSearchParams(window.location.search).get('posko_id');
+
+        document.querySelectorAll('.ask-ai-chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                document.getElementById('ask-ai-question').value = chip.dataset.question || '';
+                askAiForm?.requestSubmit();
+            });
+        });
+
         askAiForm?.addEventListener('submit', async (event) => {
             event.preventDefault();
             const submit = document.getElementById('ask-ai-submit');
@@ -248,15 +268,61 @@
             const answer = document.getElementById('ask-ai-answer');
             const snapshot = document.getElementById('ask-ai-snapshot');
             const restore = window.SalurApp.setButtonProgress(submit, 'Memikirkan...');
-            answer.classList.add('hidden');
+            answer.replaceChildren();
+            const loading = document.createElement('div');
+            loading.className = 'animate-pulse rounded-[8px] border border-[#DCE5E2] bg-[#F8FAF9] p-4';
+            loading.innerHTML = '<p class="h-4 w-32 rounded bg-[#DCE5E2]"></p><p class="mt-3 h-4 w-11/12 rounded bg-[#E8ECEB]"></p><p class="mt-2 h-4 w-3/4 rounded bg-[#E8ECEB]"></p>';
+            answer.appendChild(loading);
+            answer.classList.remove('hidden');
             snapshot.classList.add('hidden');
 
             try {
                 const res = await window.SalurApp.apiFetch('/api/allocations/ask-ai', {
                     method: 'POST',
-                    body: JSON.stringify({ question: question.value }),
+                    body: JSON.stringify({ question: question.value, posko_id: contextualPoskoId ? Number(contextualPoskoId) : null }),
                 });
-                answer.textContent = res.answer;
+                answer.replaceChildren();
+                const sections = [
+                    { title: 'Fakta', key: 'Fakta:', color: 'border-[#83B7AD] bg-[#F3F8F7]' },
+                    { title: 'Rekomendasi', key: 'Rekomendasi:', color: 'border-[#F0CFA3] bg-[#FFF9EE]' },
+                    { title: 'Batasan', key: 'Batasan:', color: 'border-[#C9D2CF] bg-[#F6F7F7]' },
+                ];
+
+                const addFallbackCard = (text) => {
+                    const card = document.createElement('div');
+                    card.className = 'rounded-[8px] border border-[#C9D2CF] bg-[#F8FAF9] p-4 leading-7';
+                    card.textContent = text;
+                    answer.appendChild(card);
+                };
+
+                const parsed = [];
+                sections.forEach((section, index) => {
+                    const start = res.answer.indexOf(section.key);
+                    if (start < 0) return;
+                    const next = sections.slice(index + 1).map((nextSection) => res.answer.indexOf(nextSection.key)).filter((position) => position > start);
+                    const end = next.length ? Math.min(...next) : res.answer.length;
+                    parsed.push({
+                        ...section,
+                        text: res.answer.slice(start + section.key.length, end).trim(),
+                    });
+                });
+
+                if (parsed.length) {
+                    parsed.forEach((section) => {
+                        const card = document.createElement('div');
+                        card.className = `rounded-[8px] border p-4 ${section.color}`;
+                        const title = document.createElement('p');
+                        title.className = 'mb-1 text-sm font-bold text-[#111816]';
+                        title.textContent = section.title;
+                        const body = document.createElement('p');
+                        body.className = 'text-base leading-7 text-[#46544F]';
+                        body.textContent = section.text;
+                        card.append(title, body);
+                        answer.appendChild(card);
+                    });
+                } else {
+                    addFallbackCard(res.answer);
+                }
                 answer.classList.remove('hidden');
                 if (res.snapshot_at) {
                     snapshot.textContent = `Snapshot data: ${new Date(res.snapshot_at).toLocaleString('id-ID')}`;
@@ -266,6 +332,18 @@
                 window.SalurApp.setButtonSuccess(submit, 'Terjawab', 1400);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
+                answer.replaceChildren();
+                const errorCard = document.createElement('div');
+                errorCard.className = 'rounded-[8px] border border-[#E6A9A9] bg-[#FFF4F4] p-4';
+                const title = document.createElement('p');
+                title.className = 'font-bold text-[#8A2D2D]';
+                title.textContent = 'Jawaban AI belum bisa dimuat';
+                const body = document.createElement('p');
+                body.className = 'mt-1 text-sm leading-6 text-[#704040]';
+                body.textContent = 'Koneksi AI bermasalah atau membutuhkan waktu lebih lama. Silakan coba lagi; ringkasan rencana tetap tersedia di halaman ini.';
+                errorCard.append(title, body);
+                answer.replaceChildren(errorCard);
+                answer.classList.remove('hidden');
                 restore();
             }
         });
