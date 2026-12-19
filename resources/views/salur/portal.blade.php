@@ -48,13 +48,12 @@ body { overflow-x:hidden; }
     box-shadow:0 55px 120px rgba(0,0,0,.48); transform:perspective(900px) rotateY(var(--turn,-8deg)) rotateX(var(--tilt,2deg));
     transition:transform .15s linear;
 }
-.story-3d-stage { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-.story-road-asset { position:absolute; width:150%; max-width:none; left:-25%; bottom:2%; opacity:.72; filter:drop-shadow(0 24px 24px rgba(0,0,0,.45)); }
-.story-truck-asset { position:absolute; width:min(520px,70%); right:-8%; bottom:15%; filter:drop-shadow(20px 28px 18px rgba(0,0,0,.55)); transform:perspective(900px) rotateY(-8deg); }
-.story-wheel { position:absolute; width:58px;height:58px; z-index:3; filter:drop-shadow(8px 12px 8px rgba(0,0,0,.45)); animation:wheelSpin 1.8s linear infinite; }
-.story-wheel.front { right:11%; bottom:19.2%; }.story-wheel.rear { right:39%; bottom:19.2%; }
+.story-3d-stage { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:4; }
+.story-road-asset { position:absolute; width:max(150vw,1200px); max-width:none; left:50%; bottom:-2%; transform:translateX(-50%); opacity:.82; filter:drop-shadow(0 24px 24px rgba(0,0,0,.45)); }
+.story-truck-asset { position:absolute; width:min(520px,58vw); left:var(--truck-x,58%); bottom:-18%; transform:translateX(-50%) perspective(900px) rotateY(-8deg); filter:drop-shadow(20px 28px 18px rgba(0,0,0,.55)); will-change:left,transform; z-index:16; }
+.story-wheel { display:none; }
 @keyframes wheelSpin { to{transform:rotate(360deg)} }
-.story-phone-overlay { position:absolute; z-index:8; right:8%; top:8%; transform:perspective(900px) rotateY(-5deg) rotateX(2deg); box-shadow:0 55px 120px rgba(0,0,0,.50); }
+.story-phone-overlay { position:absolute; z-index:22; right:8%; top:6%; transform:perspective(900px) rotateY(-5deg) rotateX(2deg); box-shadow:0 55px 120px rgba(0,0,0,.50); }
 .blue-chapter { background:#1557d6; color:#fff; }
 .ticker-track { width:max-content; animation:ticker 24s linear infinite; }
 @keyframes ticker { to{transform:translateX(-50%)} }
@@ -158,14 +157,12 @@ body { overflow-x:hidden; }
                     <h2 id="story-title" class="mt-5 text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-6xl">Temukan kebutuhan.</h2>
                     <p id="story-copy" class="mt-6 max-w-md text-base leading-relaxed text-white/65">Satu tampilan menghubungkan kebutuhan posko, stok tersedia, dan opsi tindak lanjut.</p>
                 </div>
-                <div class="relative h-full min-h-[560px]" id="story-device">
+                <div class="relative h-full min-h-[560px] overflow-hidden rounded-[30px]" id="story-device">
                     <div class="story-3d-stage">
                         <img class="story-road-asset" src="{{ asset('3d/road.svg') }}" alt="">
                         <img class="story-truck-asset" src="{{ asset('3d/truck.svg') }}" alt="Truk bantuan SALUR.AI">
-                        <img class="story-wheel rear" src="{{ asset('3d/wheel.svg') }}" alt="">
-                        <img class="story-wheel front" src="{{ asset('3d/wheel.svg') }}" alt="">
                     </div>
-                    <div class="story-phone-overlay story-device overflow-hidden p-5">
+                    <div class="story-phone-overlay story-device overflow-hidden p-5" style="right:5%; top:4%; width:min(430px,78vw);">
                         <div class="mx-auto h-5 w-24 rounded-full bg-[#17130e]"></div>
                         <p class="mt-6 text-[10px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Jaringan posko</p>
                         <h3 class="mt-2 text-3xl font-bold">Tindak lanjut hari ini</h3>
@@ -231,11 +228,14 @@ body { overflow-x:hidden; }
  stage?.addEventListener('pointerleave',()=>{if(!reduce)phone.style.transform='';});
 
  const story=document.getElementById('cerita'),progress=document.getElementById('story-progress'),title=document.getElementById('story-title'),copy=document.getElementById('story-copy'),device=document.getElementById('story-device'),o1=document.getElementById('orbit-one'),o2=document.getElementById('orbit-two');
+ const truck=story?.querySelector('.story-truck-asset'),road=story?.querySelector('.story-road-asset');
  let ticking=false;
  const update=()=>{
    const rect=story.getBoundingClientRect(),travel=story.offsetHeight-innerHeight,p=Math.max(0,Math.min(1,-rect.top/Math.max(travel,1)));
    if (progress) progress.style.transform=`scaleX(${p})`;
    if (device) { device.style.setProperty('--turn',`${-8+p*16}deg`); device.style.setProperty('--tilt',`${2-p*4}deg`); }
+   if (truck) truck.style.setProperty('--truck-x',`${18+p*64}%`);
+   if (road) road.style.transform=`translateX(calc(-50% + ${p*12}%))`;
    if (o1) o1.style.transform=`rotate(${p*90}deg) scale(${1-p*.08})`;
    if (o2) o2.style.transform=`rotate(${-p*130}deg) scale(${.92+p*.08})`;
    if(p<.34){title.textContent='Temukan kebutuhan.';copy.textContent='Satu tampilan menghubungkan kebutuhan posko, stok tersedia, dan opsi tindak lanjut.'}
