@@ -68,15 +68,17 @@
         .disaster-house::before { content:''; position:absolute; left:-8px; top:-19px; width:70px; height:24px; background:#a84434; clip-path:polygon(50% 0,100% 100%,0 100%); }
         .rescue-truck {
             position:absolute; left:-22%; top:48%; width:150px; height:76px;
-            transform:translateZ(55px) rotateZ(-8deg);
+            transform:translateZ(55px) rotateX(8deg) rotateY(-18deg) rotateZ(-8deg);
             transform-style:preserve-3d;
             will-change:left,transform;
             filter:drop-shadow(12px 18px 10px rgba(0,0,0,.38));
         }
-        .truck-cabin { position:absolute; right:0; bottom:0; width:60px; height:58px; border-radius:8px 14px 5px 5px; background:#e3ede9; border:3px solid #173c38; }
-        .truck-cabin::before { content:''; position:absolute; left:8px; top:8px; width:38px; height:22px; border-radius:5px; background:#69aebb; border:2px solid #173c38; }
-        .truck-box { position:absolute; left:0; bottom:0; width:94px; height:62px; border-radius:6px; background:#f4c95d; border:3px solid #173c38; }
-        .truck-box::after { content:'SALUR'; position:absolute; left:24px; top:20px; color:#173c38; font-size:13px; font-weight:900; letter-spacing:.12em; }
+        .truck-cabin { position:absolute; right:-2px; bottom:0; width:60px; height:58px; border-radius:8px 14px 5px 5px; background:#dfeae6; border:3px solid #173c38; transform:translateZ(12px); transform-style:preserve-3d; }
+        .truck-cabin::before { content:''; position:absolute; left:7px; top:7px; width:40px; height:23px; border-radius:5px; background:linear-gradient(135deg,#9ad1dc,#558fa1); border:2px solid #173c38; transform:rotateY(-8deg) translateZ(3px); }
+        .truck-cabin::after { content:''; position:absolute; right:-15px; top:8px; width:15px; height:44px; background:#9bb0aa; border:3px solid #173c38; transform:skewY(32deg) translateZ(-4px); transform-origin:left bottom; }
+        .truck-box { position:absolute; left:0; bottom:0; width:94px; height:62px; border-radius:6px; background:#f4c95d; border:3px solid #173c38; transform:translateZ(18px); transform-style:preserve-3d; box-shadow:-8px 10px 0 #bd8e35; }
+        .truck-box::before { content:''; position:absolute; right:-13px; top:-2px; width:13px; height:62px; background:#d6a93d; transform:skewY(38deg); transform-origin:left top; border:3px solid #173c38; }
+        .truck-box::after { content:'SALUR'; position:absolute; left:20px; top:20px; color:#173c38; font-size:13px; font-weight:900; letter-spacing:.12em; }
         .truck-wheel { position:absolute; bottom:-10px; width:28px; height:28px; border-radius:50%; background:#17130e; border:5px solid #6f726e; }
         .truck-wheel.left { left:18px; } .truck-wheel.right { right:8px; }
         .truck-light { position:absolute; right:-3px; bottom:14px; width:8px; height:8px; border-radius:50%; background:#fff; box-shadow:0 0 16px #fff; }
@@ -161,7 +163,7 @@
         </div>
     </section>
 
-    <section id="cerita" class="relative h-[240vh] bg-[#17130e] text-white">
+    <section id="cerita" class="relative h-[340vh] bg-[#17130e] text-white">
         <div class="sticky top-0 h-screen overflow-hidden">
             <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=2200&q=85')] bg-cover bg-center"></div>
             <div class="absolute inset-0 bg-[#17130e]/45"></div>
@@ -198,18 +200,32 @@
     <section id="cara" class="bg-[#fffdf7] px-5 py-24 sm:px-8 lg:px-12 lg:py-32">
         <div class="mx-auto max-w-[1180px]">
             <div class="reveal grid items-center gap-10 md:grid-cols-[45%_55%]">
-                <div id="phone-dock" class="relative min-h-[620px] overflow-hidden rounded-[28px] bg-[#e9ece7]">
+                <div id="phone-dock" class="relative min-h-[720px] overflow-hidden rounded-[28px] bg-[#dfe5de]">
                     <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,#fff_0%,#edf0ec_58%,#d7ddd7_100%)]"></div>
+                    <div class="absolute left-1/2 top-[48%] h-[530px] w-[530px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#1557d6]/20"></div>
+                    <div class="absolute left-1/2 top-[48%] h-[430px] w-[430px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#1557d6]/20"></div>
+                    <div class="absolute left-7 top-16 rounded-[16px] border border-white/70 bg-white/85 p-3 shadow-xl backdrop-blur">
+                        <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#1557d6]">Posko aktif</p>
+                        <p class="mt-1 text-sm font-bold">Sukamaju · 45 KK</p>
+                    </div>
+                    <div class="absolute right-6 top-28 rounded-[16px] border border-white/70 bg-[#1557d6] p-3 text-white shadow-xl">
+                        <p class="text-[9px] opacity-70">Redistribusi</p>
+                        <p class="mt-1 text-sm font-bold">1 rute aktif</p>
+                    </div>
                     <div class="dock-phone absolute rounded-[34px] border-[6px] border-[#17130e] bg-white p-2">
-                        <div class="relative h-[410px] w-[205px] overflow-hidden rounded-[26px] bg-[#f4f7f6] p-4">
+                        <div class="relative h-[470px] w-[235px] overflow-hidden rounded-[26px] bg-[#f4f7f6] p-4">
                             <div class="mx-auto h-4 w-20 rounded-full bg-[#17130e]"></div>
-                            <p class="mt-5 text-[9px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Kebutuhan posko</p>
-                            <p class="mt-1 text-lg font-bold leading-tight">Semua bantuan dalam satu layar</p>
-                            <div class="mt-5 rounded-[16px] bg-[#1557d6] p-3 text-white">
+                            <p class="mt-5 text-[9px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Command center</p>
+                            <p class="mt-1 text-xl font-bold leading-tight">Semua bantuan dalam satu layar</p>
+                            <div class="mt-5 grid grid-cols-2 gap-2">
+                                <div class="rounded-[14px] bg-white p-3 shadow-sm"><p class="text-[9px] text-[#686158]">Defisit</p><p class="mt-1 text-lg font-bold text-[#c2410c]">4</p></div>
+                                <div class="rounded-[14px] bg-white p-3 shadow-sm"><p class="text-[9px] text-[#686158]">Surplus</p><p class="mt-1 text-lg font-bold text-[#1557d6]">3</p></div>
+                            </div>
+                            <div class="mt-3 rounded-[16px] bg-[#1557d6] p-3 text-white">
                                 <p class="text-[9px] opacity-70">Redistribusi</p>
                                 <p class="mt-1 text-sm font-bold">3 posko terhubung</p>
                             </div>
-                            <div class="absolute bottom-0 inset-x-0 h-24 rounded-t-[22px] bg-[#0f4c45] p-4 text-white">
+                            <div class="absolute bottom-0 inset-x-0 h-28 rounded-t-[22px] bg-[#0f4c45] p-4 text-white">
                                 <p class="text-[9px] opacity-70">Status hari ini</p>
                                 <p class="mt-1 text-sm font-bold">Siap ditinjau koordinator</p>
                             </div>
@@ -230,6 +246,52 @@
             <div class="reveal mt-20 flex flex-col items-start justify-between gap-6 rounded-[26px] bg-[#1557d6] px-7 py-9 text-white sm:flex-row sm:items-center sm:px-10">
                 <div><p class="text-xs font-bold uppercase tracking-[0.18em] text-white/65">Mulai dari situasi lapangan</p><h2 class="mt-2 text-3xl font-bold">Lihat kebutuhan posko sekarang.</h2></div>
                 <a href="{{ route('peta') }}" class="shrink-0 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-[#1557d6]">Buka peta posko</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="dampak" class="relative h-[190vh] bg-[#1557d6] text-white">
+        <div class="sticky top-0 h-screen overflow-hidden">
+            <div class="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_20%_20%,#fff_0%,transparent_28%),radial-gradient(circle_at_85%_70%,#f4c95d_0%,transparent_24%)]"></div>
+            <div class="mx-auto flex h-full max-w-[1180px] items-center px-5 sm:px-8 lg:px-12">
+                <div class="grid w-full gap-10 md:grid-cols-[36%_64%] items-center">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Dampak koordinasi</p>
+                        <h2 class="mt-4 text-5xl font-bold leading-[.92] tracking-[-.04em] sm:text-6xl">Lebih sedikit asumsi.<br>Lebih banyak kepastian.</h2>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <article class="impact-card rounded-[24px] border border-white/25 bg-white/10 p-6 backdrop-blur sm:p-8">
+                            <p class="text-6xl font-bold">Rp0</p><p class="mt-3 text-sm text-white/70">redistribusi barang antar-posko yang tersedia</p>
+                        </article>
+                        <article class="impact-card rounded-[24px] border border-white/25 bg-white/10 p-6 backdrop-blur sm:p-8">
+                            <p class="text-6xl font-bold">1×</p><p class="mt-3 text-sm text-white/70">alasan keputusan yang dapat ditinjau bersama</p>
+                        </article>
+                        <article class="impact-card col-span-2 rounded-[24px] border border-white/25 bg-[#17130e] p-6 sm:p-8">
+                            <div class="flex items-end justify-between gap-4"><p class="max-w-sm text-2xl font-bold">Data diubah menjadi rencana—rencana kembali ke manusia untuk disetujui.</p><span class="h-14 w-14 shrink-0 rounded-full border border-white/30 bg-[#f4c95d]"></span></div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="transparansi" class="min-h-[150vh] bg-[#f7f4ed] px-5 py-28 sm:px-8 lg:px-12">
+        <div class="mx-auto max-w-[1180px]">
+            <div class="reveal grid gap-10 md:grid-cols-[40%_60%] items-start">
+                <div class="md:sticky md:top-24">
+                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#1557d6]">Jejak keputusan</p>
+                    <h2 class="mt-4 text-5xl font-bold leading-[.92] tracking-[-.04em]">Setiap langkah punya konteks.</h2>
+                    <p class="mt-5 max-w-md text-base leading-relaxed text-[#686158]">Tidak hanya “ya” atau “tidak”—rencana disusun dari kebutuhan, stok, kas, dan persetujuan manusia.</p>
+                </div>
+                <div class="space-y-5">
+                    @foreach ([['01','Kebutuhan terdeteksi','Stok dibanding target dan status posko dipetakan.'],['02','Opsi disusun','Redistribusi dicari sebelum belanja tunai.'],['03','AI menjelaskan','Ringkasan dibuat dari angka tervalidasi, bukan keputusan diam-diam.'],['04','Koordinator menyetujui','Manusia tetap menjadi gerbang eksekusi.']] as $step)
+                        <article class="reveal rounded-[24px] border border-[#ddd8ce] bg-white p-7 sm:p-9">
+                            <p class="text-xs font-bold text-[#1557d6]">{{ $step[0] }}</p>
+                            <h3 class="mt-3 text-3xl font-bold">{{ $step[1] }}</h3>
+                            <p class="mt-3 max-w-lg text-sm leading-relaxed text-[#686158]">{{ $step[2] }}</p>
+                        </article>
+                    @endforeach
+                </div>
             </div>
         </div>
     </section>
@@ -256,7 +318,7 @@
         progress.style.transform = `scaleX(${p})`;
         if (truck) truck.style.left = `${-22 + p * 118}%`;
         if (diorama) diorama.style.setProperty('--scene-p', p);
-        if (truck) truck.style.transform = `translateZ(55px) rotateZ(${-8 + p * 3}deg)`;
+        if (truck) truck.style.transform = `translateZ(55px) rotateX(8deg) rotateY(-18deg) rotateZ(${-8 + p * 3}deg)`;
         if (p < .34) {
             title.textContent = 'Tahu mana yang kurang.';
             copy.textContent = 'Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.';
