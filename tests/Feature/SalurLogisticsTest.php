@@ -323,6 +323,9 @@ class SalurLogisticsTest extends TestCase
         $published2 = $reporter->publish($draft2, 'Koordinator Demo', false);
         $this->assertSame('SUPERSEDED', $published->fresh()->status);
         $this->assertSame('PUBLISHED', $published2->status);
+
+        // Published /laporan page renders SHA-256 client-side verifier cleanly
+        $this->get('/laporan')->assertOk()->assertSee('Cek Integritas')->assertSee($published2->snapshot_hash);
     }
 
     /** @test Role guard 403 + SET_TOTAL invariant + re-run cleanup */
@@ -361,5 +364,44 @@ class SalurLogisticsTest extends TestCase
         foreach ($routes as $url) {
             $this->get($url)->assertOk();
         }
+    }
+
+    /** @test Live map returns Cilegon bounds, distance_km, coverage_pct, and strips vulnerable_groups for DONOR */
+    public function test_map_live_and_csv_export(): void
+    {
+        $campaign = $this->bootstrapSession('COORDINATOR');
+        app(AllocationOrchestratorService::class)->run($campaign);
+
+        $res = $this->getJson('/api/map/live')->assertOk();
+        $poskos = $res->json('poskos');
+        $this->assertCount(3, $poskos);
+
+        foreach ($poskos as $p) {
+            $this->assertGreaterThan(-6.07, $p['latitude']);
+            $this->assertLessThan(-5.87, $p['latitude']);
+            $this->assertGreaterThan(105.90, $p['longitude']);
+            $this->assertLessThan(106.09, $p['longitude']);
+            $this->assertNotNull($p['coverage_pct']);
+        }
+
+        $transfers = $res->json('transfers');
+        $this->assertNotEmpty($transfers);
+        $this->assertNotNull($transfers[0]['distance_km']);
+        $this->assertNotNull($transfers[0]['catalog_item_id']);
+
+        // Donor privacy check
+        $this->withSession(['demo_role' => 'DONOR']);
+        $donorPoskos = $this->getJson('/api/map/live')->assertOk()->json('poskos');
+        foreach ($donorPoskos as $p) {
+            $this->assertNull($p['vulnerable_groups']);
+        }
+
+        // CSV export returns 200 CSV stream
+        $csv = $this->get('/inventaris/export-csv')->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $csv->headers->get('Content-Type'));
+
+        // Alokasi page displays Kas Dihemat value (20 Selimut x Rp 60.000 = Rp 1.200.000)
+        $this->withSession(['demo_role' => 'COORDINATOR']);
+        $this->get('/alokasi')->assertOk()->assertSee('Rp 1.200.000');
     }
 }

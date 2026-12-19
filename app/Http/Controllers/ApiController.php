@@ -14,6 +14,7 @@ use App\Services\AllocationOrchestratorService;
 use App\Services\AskAiAdvisorService;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
+use App\Services\MapSnapshotService;
 use App\Services\SmartIntakeParserService;
 use App\Services\TransparencyReportService;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ class ApiController extends Controller
     public function __construct(
         private DemoSessionService $demoSession,
         private LogisticsCalculator $calc,
+        private MapSnapshotService $mapSnapshot,
         private SmartIntakeParserService $parser,
         private AllocationOrchestratorService $orchestrator,
         private TransparencyReportService $reporter,
@@ -137,6 +139,17 @@ class ApiController extends Controller
             ] : null,
             'snapshot_versions' => $reportQuery->orderByDesc('version_no')->get(['version_no', 'status', 'published_at']),
         ]);
+    }
+
+    /**
+     * Live polling payload for /peta (respects role privacy by stripping vulnerable_groups for DONOR).
+     */
+    public function mapLive(Request $request): JsonResponse
+    {
+        $campaign = $this->demoSession->resolveCampaign($request);
+        $role = $this->demoSession->activeRole($request);
+
+        return response()->json($this->mapSnapshot->buildLivePayload($campaign, $role));
     }
 
     public function internalState(Request $request): JsonResponse

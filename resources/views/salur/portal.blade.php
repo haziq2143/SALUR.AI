@@ -87,26 +87,38 @@
             @else
                 <ul class="divide-y divide-[#E2E7E5]">
                     @foreach ($needs as $n)
-                        <li class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div class="min-w-0 space-y-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-semibold text-sm text-[#111816]">{{ $n['item_name'] }}</span>
-                                    <x-status-badge :status="$n['status']" />
-                                    @if ($n['donor_redirect_qty'] > 0)
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#FFF4ED] border border-[#FDBA74] text-[#9A3412] text-[11px] font-semibold">
-                                            Prioritas Donatur
-                                        </span>
-                                    @endif
+                        @php
+                            $nPct = $n['persen_ui'] === null ? 0 : min(100, $n['persen_ui']);
+                            $nBar = $n['status'] === 'Defisit Kritis' ? '#DC2626' : '#D97706';
+                        @endphp
+                        <li class="px-5 py-4 space-y-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-semibold text-sm text-[#111816]">{{ $n['item_name'] }}</span>
+                                        <x-status-badge :status="$n['status']" />
+                                        @if ($n['donor_redirect_qty'] > 0)
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#FFF4ED] border border-[#FDBA74] text-[#9A3412] text-[11px] font-semibold">
+                                                Prioritas Donatur
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <p class="text-xs text-[#5F6E69]">
+                                        Posko: <strong class="text-[#46544F]">{{ $n['posko_name'] }}</strong>
+                                        <span class="mx-1.5" aria-hidden="true">|</span>
+                                        Tersedia <span class="tabular-nums font-medium">{{ $n['stok_tersedia'] }}</span> dari target <span class="tabular-nums font-medium">{{ $n['target_qty'] }}</span> {{ $n['base_unit'] }}
+                                    </p>
                                 </div>
-                                <p class="text-xs text-[#5F6E69]">
-                                    Posko: <strong class="text-[#46544F]">{{ $n['posko_name'] }}</strong>
-                                    <span class="mx-1.5" aria-hidden="true">|</span>
-                                    Tersedia <span class="tabular-nums font-medium">{{ $n['stok_tersedia'] }}</span> dari target <span class="tabular-nums font-medium">{{ $n['target_qty'] }}</span> {{ $n['base_unit'] }}
-                                </p>
+                                <div class="shrink-0 sm:text-right">
+                                    <p class="text-xs text-[#5F6E69]">Kekurangan</p>
+                                    <p class="text-base font-bold text-[#B91C1C] tabular-nums">{{ $n['gap'] }} {{ $n['base_unit'] }}</p>
+                                </div>
                             </div>
-                            <div class="shrink-0 sm:text-right">
-                                <p class="text-xs text-[#5F6E69]">Kekurangan</p>
-                                <p class="text-base font-bold text-[#B91C1C] tabular-nums">{{ $n['gap'] }} {{ $n['base_unit'] }}</p>
+                            <div class="flex items-center gap-2 text-[11px] text-[#5F6E69]">
+                                <div class="flex-1 h-1.5 bg-[#EEF1F0] rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full" style="width: {{ $nPct }}%; background-color: {{ $nBar }}"></div>
+                                </div>
+                                <span class="tabular-nums font-medium w-9 text-right">{{ $n['persen_ui'] ?? 0 }}%</span>
                             </div>
                         </li>
                     @endforeach

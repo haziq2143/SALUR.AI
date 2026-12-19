@@ -3,6 +3,10 @@
 @section('title', 'Input & Parsing')
 @section('page_title', 'Input Logistik & Smart Parsing')
 
+@push('head')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+@endpush
+
 @section('header_actions')
     <button type="button" id="btn-open-catalog-modal" class="btn-secondary">
         <x-icon name="plus" class="w-4 h-4" />
@@ -32,11 +36,17 @@
             <div class="flex flex-wrap gap-2">
                 <button type="button" id="btn-parse-text" class="btn-primary">
                     <x-icon name="cpu" class="w-4 h-4" />
-                    <span>Parse Teks</span>
+                    <span>Ekstrak ke Form</span>
                 </button>
-                <button type="button" id="btn-fill-sample" class="btn-secondary text-xs">
-                    Gunakan Contoh Teks
-                </button>
+            </div>
+
+            <div class="pt-1 border-t border-[#E2E7E5] space-y-2">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Skenario Demo Cepat</p>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-sample="masuk" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Donasi + Kas</button>
+                    <button type="button" data-sample="posko" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Posko Baru</button>
+                    <button type="button" data-sample="opname" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Koreksi Stok &amp; Target</button>
+                </div>
             </div>
 
             <div id="uncertain-notes-box" class="hidden rounded-[8px] border border-[#FCD34D] bg-[#FFFBEB] p-3 text-xs text-[#B45309] space-y-1">
@@ -71,15 +81,23 @@
 
                 {{-- New posko fields (shown when posko_id empty) --}}
                 <div id="new-posko-fields" class="hidden rounded-[8px] border border-[#E2E7E5] bg-[#F7F8F7] p-4 space-y-3">
-                    <p class="text-xs font-bold text-[#111816]">Pendaftaran Posko Baru (Opsional jika hanya mencatat kas)</p>
+                    <p class="text-xs font-bold text-[#111816]">Pendaftaran Posko Baru (Klik peta Cilegon atau pilih preset kecamatan)</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <input id="new-posko-name" type="text" class="field-input" placeholder="Nama Posko Baru">
                         <select id="new-posko-preset" class="field-input">
-                            <option value="">Pilih preset koordinat wilayah...</option>
+                            <option value="">Pilih preset kecamatan Kota Cilegon...</option>
                             @foreach ($presetLocations as $loc)
                                 <option value="{{ $loc['latitude'] }},{{ $loc['longitude'] }}" data-label="{{ $loc['label'] }}">{{ $loc['label'] }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div id="intake-pin-map" class="w-full h-44 rounded-[8px] border border-[#C9D2CF] bg-[#EEF1F0]" aria-label="Peta mini untuk menentukan titik posko baru"></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6E69]">
+                        <span>Koordinat dipilih: <strong id="picked-coords-label" class="font-mono text-[#111816]">Belum ditentukan</strong></span>
+                        <div class="flex gap-2">
+                            <input id="new-posko-lat" type="number" step="0.0001" placeholder="Lat" class="w-24 px-2 py-1 rounded border border-[#C9D2CF] bg-white font-mono text-[11px] tabular-nums" aria-label="Latitude posko baru">
+                            <input id="new-posko-lng" type="number" step="0.0001" placeholder="Lng" class="w-24 px-2 py-1 rounded border border-[#C9D2CF] bg-white font-mono text-[11px] tabular-nums" aria-label="Longitude posko baru">
+                        </div>
                     </div>
                 </div>
 
@@ -126,7 +144,7 @@
     </div>
 
     {{-- Inline Add Catalog Modal --}}
-    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
+    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
         <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
             <div class="flex items-center justify-between">
                 <h2 id="catalog-modal-title" class="text-base font-bold text-[#111816]">Tambah Item ke Katalog</h2>
@@ -167,26 +185,78 @@
 @endsection
 
 @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         (() => {
             const catalog = @json($catalog);
             const container = document.getElementById('intake-items-container');
             const poskoSelect = document.getElementById('posko-select');
             const newPoskoFields = document.getElementById('new-posko-fields');
+            const latInput = document.getElementById('new-posko-lat');
+            const lngInput = document.getElementById('new-posko-lng');
+            const pickedLabel = document.getElementById('picked-coords-label');
+            const presetEl = document.getElementById('new-posko-preset');
             let rowIdx = 0;
+            let miniMap = null;
+            let pinMarker = null;
 
             const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
+            const updatePickedMarker = (lat, lng, center = false) => {
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                latInput.value = lat.toFixed(4);
+                lngInput.value = lng.toFixed(4);
+                pickedLabel.textContent = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                if (miniMap && typeof L !== 'undefined') {
+                    if (pinMarker) pinMarker.setLatLng([lat, lng]);
+                    else pinMarker = L.marker([lat, lng]).addTo(miniMap);
+                    if (center) miniMap.setView([lat, lng], 14);
+                }
+            };
+
+            const initMiniMap = () => {
+                if (miniMap || typeof L === 'undefined') return;
+                const el = document.getElementById('intake-pin-map');
+                if (!el) return;
+                try {
+                    miniMap = L.map(el).setView([-6.0101, 106.0399], 12);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 18,
+                        attribution: '&copy; OSM',
+                    }).addTo(miniMap);
+                    miniMap.on('click', (ev) => updatePickedMarker(ev.latlng.lat, ev.latlng.lng, false));
+                } catch {
+                    el.innerHTML = '<p class="p-3 text-xs text-[#5F6E69]">Peta mini offline. Gunakan dropdown preset kecamatan di atas.</p>';
+                }
+            };
+
+            presetEl.addEventListener('change', () => {
+                if (!presetEl.value) return;
+                const [lat, lng] = presetEl.value.split(',').map(Number);
+                updatePickedMarker(lat, lng, true);
+            });
+            latInput.addEventListener('change', () => updatePickedMarker(Number(latInput.value), Number(lngInput.value), true));
+            lngInput.addEventListener('change', () => updatePickedMarker(Number(latInput.value), Number(lngInput.value), true));
+
             const toggleNewPosko = () => {
-                newPoskoFields.classList.toggle('hidden', Boolean(poskoSelect.value));
+                const showNew = !poskoSelect.value;
+                newPoskoFields.classList.toggle('hidden', !showNew);
+                if (showNew) {
+                    initMiniMap();
+                    window.setTimeout(() => miniMap?.invalidateSize(), 120);
+                }
             };
             poskoSelect.addEventListener('change', toggleNewPosko);
             toggleNewPosko();
+            window.addEventListener('salur:sidebar-toggled', () => {
+                miniMap?.invalidateSize();
+            });
 
             const addRow = (preset = {}) => {
                 rowIdx++;
+                const isWarn = preset.unit_matched === false || preset.catalog_item_id === null;
                 const div = document.createElement('div');
-                div.className = 'intake-row grid grid-cols-12 gap-2 items-center bg-[#F7F8F7] border border-[#E2E7E5] rounded-[8px] p-2.5';
+                div.className = `intake-row grid grid-cols-12 gap-2 items-center rounded-[8px] p-2.5 border ${isWarn ? 'bg-[#FFFBEB] border-[#FCD34D]' : 'bg-[#F7F8F7] border-[#E2E7E5]'}`;
                 const options = catalog.map((c) =>
                     `<option value="${c.id}" ${Number(preset.catalog_item_id) === Number(c.id) ? 'selected' : ''}>${esc(c.name)} (${esc(c.base_unit)})</option>`
                 ).join('');
@@ -194,12 +264,13 @@
                 div.innerHTML = `
                     <select class="row-cat field-input col-span-12 sm:col-span-5 text-xs">${options}</select>
                     <select class="row-op field-input col-span-6 sm:col-span-3 text-xs">
-                        <option value="ADD_DELTA" ${op === 'ADD_DELTA' ? 'selected' : ''}>ADD_DELTA (+)</option>
-                        <option value="SET_TOTAL" ${op === 'SET_TOTAL' ? 'selected' : ''}>SET_TOTAL (=)</option>
-                        <option value="SET_TARGET" ${op === 'SET_TARGET' ? 'selected' : ''}>SET_TARGET (T)</option>
+                        <option value="ADD_DELTA" ${op === 'ADD_DELTA' ? 'selected' : ''}>Tambah (+) · ADD_DELTA</option>
+                        <option value="SET_TOTAL" ${op === 'SET_TOTAL' ? 'selected' : ''}>Timpa (=) · SET_TOTAL</option>
+                        <option value="SET_TARGET" ${op === 'SET_TARGET' ? 'selected' : ''}>Target (T) · SET_TARGET</option>
                     </select>
                     <input type="number" min="0" value="${preset.qty ?? 1}" class="row-qty field-input col-span-4 sm:col-span-3 text-xs tabular-nums" aria-label="Jumlah barang">
                     <button type="button" class="row-del col-span-2 sm:col-span-1 h-10 inline-flex items-center justify-center rounded-[6px] border border-[#E2E7E5] bg-white hover:bg-[#FEF2F2] text-[#B91C1C]" aria-label="Hapus baris">&times;</button>
+                    ${isWarn ? `<p class="col-span-12 text-[11px] font-medium text-[#B45309]">Periksa baris ini: satuan atau nama barang (${esc(preset.raw_name || 'baru')}) berbeda dari katalog baku.</p>` : ''}
                 `;
                 div.querySelector('.row-del').addEventListener('click', () => div.remove());
                 container.appendChild(div);
@@ -208,9 +279,15 @@
             addRow();
             document.getElementById('btn-add-row').addEventListener('click', () => addRow());
 
-            document.getElementById('btn-fill-sample').addEventListener('click', () => {
-                document.getElementById('raw-intake-text').value =
-                    'Posko Sukamaju terima tambahan 10 galon air bersih dan 5 pak popok bayi M dari donatur Ibu Sari, plus donasi tunai Rp 500.000.';
+            const samples = {
+                masuk: 'Posko Sukamaju terima tambahan 10 dus air mineral dan 5 pak popok bayi M dari donatur Ibu Sari, plus donasi dana Rp 500.000.',
+                posko: 'Posko Cibodas baru dibuka untuk 35 KK, 8 balita, 5 lansia. Butuh 20 dus air mineral dan 15 pcs selimut.',
+                opname: 'Posko Harapan stok selimut tersisa 30 pcs, target selimut 20 pcs.',
+            };
+            document.querySelectorAll('[data-sample]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('raw-intake-text').value = samples[btn.dataset.sample] || samples.masuk;
+                });
             });
 
             document.getElementById('btn-parse-text').addEventListener('click', async () => {
@@ -220,7 +297,7 @@
                     return;
                 }
                 const btn = document.getElementById('btn-parse-text');
-                btn.disabled = true;
+                const restore = window.SalurApp.setButtonProgress(btn, 'Mengekstrak...');
                 try {
                     const res = await window.SalurApp.apiFetch('/api/intake/parse', {
                         method: 'POST',
@@ -264,18 +341,19 @@
                     } else {
                         notesBox.classList.add('hidden');
                     }
+                    restore();
+                    window.SalurApp.setButtonSuccess(btn, 'Terekstrak', 1500);
                     window.SalurApp.showToast('Teks berhasil diekstrak ke form. Periksa sebelum menyimpan.', 'success');
                 } catch (err) {
                     window.SalurApp.showToast(err.message, 'error');
-                } finally {
-                    btn.disabled = false;
+                    restore();
                 }
             });
 
             document.getElementById('intake-commit-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const btn = document.getElementById('btn-commit-intake');
-                btn.disabled = true;
+                const restore = window.SalurApp.setButtonProgress(btn, 'Menyimpan...');
 
                 const items = Array.from(document.querySelectorAll('.intake-row')).map((r) => ({
                     catalog_item_id: Number(r.querySelector('.row-cat').value),
@@ -283,15 +361,15 @@
                     qty: Number(r.querySelector('.row-qty').value || 0),
                 })).filter((i) => i.catalog_item_id > 0);
 
-                const presetEl = document.getElementById('new-posko-preset');
-                const [lat, lng] = presetEl.value ? presetEl.value.split(',').map(Number) : [null, null];
+                const latVal = latInput.value !== '' ? Number(latInput.value) : null;
+                const lngVal = lngInput.value !== '' ? Number(lngInput.value) : null;
 
                 const payload = {
                     posko_id: poskoSelect.value ? Number(poskoSelect.value) : null,
                     new_posko_name: !poskoSelect.value ? document.getElementById('new-posko-name').value.trim() || null : null,
-                    new_posko_address: !poskoSelect.value && presetEl.selectedOptions[0] ? presetEl.selectedOptions[0].dataset.label : null,
-                    new_posko_lat: lat,
-                    new_posko_lng: lng,
+                    new_posko_address: !poskoSelect.value && presetEl.selectedOptions[0] && presetEl.value ? presetEl.selectedOptions[0].dataset.label : (!poskoSelect.value ? 'Kota Cilegon (Titik Peta)' : null),
+                    new_posko_lat: latVal,
+                    new_posko_lng: lngVal,
                     donor_name: document.getElementById('donor-name').value.trim() || null,
                     cash_in: Number(document.getElementById('cash-in').value || 0),
                     headcount_kk: document.getElementById('headcount-kk').value !== '' ? Number(document.getElementById('headcount-kk').value) : null,
@@ -306,11 +384,12 @@
                         method: 'POST',
                         body: JSON.stringify(payload),
                     });
+                    window.SalurApp.setButtonSuccess(btn, 'Tersimpan');
                     window.SalurApp.showToast('Logistik berhasil dicatat ke database.', 'success');
-                    window.setTimeout(() => window.location.reload(), 650);
+                    window.setTimeout(() => window.location.reload(), 700);
                 } catch (err) {
                     window.SalurApp.showToast(err.message, 'error');
-                    btn.disabled = false;
+                    restore();
                 }
             });
 

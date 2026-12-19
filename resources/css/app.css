@@ -135,6 +135,15 @@
     border-radius: var(--radius-md);
 }
 
+.btn-primary,
+.btn-hitl,
+.btn-secondary,
+.btn-danger-outline {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
 .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -148,15 +157,23 @@
     padding: 0.55rem 0.95rem;
     border-radius: var(--radius-sm);
     min-height: 40px;
-    transition: background-color 140ms ease, opacity 140ms ease;
+    transition: background-color 180ms ease, opacity 140ms ease, transform 140ms ease, box-shadow 180ms ease;
 }
 
 .btn-primary:hover:not(:disabled) {
     background-color: var(--color-pine-hover);
+    box-shadow: 0 3px 10px rgba(15, 76, 69, 0.22);
+}
+
+.btn-primary:active:not(:disabled),
+.btn-hitl:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-danger-outline:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
 .btn-primary:disabled {
-    opacity: 0.5;
+    opacity: 0.6;
 }
 
 .btn-hitl {
@@ -172,17 +189,19 @@
     padding: 0.55rem 0.95rem;
     border-radius: var(--radius-sm);
     min-height: 40px;
-    transition: background-color 140ms ease, opacity 140ms ease;
+    transition: background-color 180ms ease, opacity 140ms ease, transform 140ms ease, box-shadow 180ms ease;
 }
 
 .btn-hitl:hover:not(:disabled) {
     background-color: var(--color-terra-hover);
+    box-shadow: 0 3px 12px rgba(194, 65, 12, 0.25);
 }
 
 .btn-hitl:disabled {
-    opacity: 0.5;
+    opacity: 0.6;
 }
 
+/* 02 · Liquid Fill sweep for secondary / outline buttons */
 .btn-secondary {
     display: inline-flex;
     align-items: center;
@@ -197,11 +216,26 @@
     padding: 0.5rem 0.875rem;
     border-radius: var(--radius-sm);
     min-height: 40px;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    transition: color 220ms ease, border-color 220ms ease, transform 140ms ease;
+}
+
+.btn-secondary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--color-pine-soft);
+    transform: translateX(-101%);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-secondary:hover:not(:disabled) {
-    background-color: var(--color-surface-subtle);
+    color: var(--color-pine);
+    border-color: rgba(15, 76, 69, 0.45);
+}
+
+.btn-secondary:hover:not(:disabled)::before {
+    transform: translateX(0);
 }
 
 .btn-danger-outline {
@@ -218,11 +252,167 @@
     padding: 0.45rem 0.8rem;
     border-radius: var(--radius-sm);
     min-height: 36px;
-    transition: background-color 140ms ease;
+    transition: background-color 180ms ease, transform 140ms ease;
 }
 
 .btn-danger-outline:hover:not(:disabled) {
     background-color: #FEE2E2;
+}
+
+/* 08 · Tactile Ripple */
+.salur-ripple {
+    position: absolute;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.42);
+    transform: scale(0);
+    animation: salur-ripple-expand 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.btn-secondary .salur-ripple,
+.btn-danger-outline .salur-ripple {
+    background-color: rgba(15, 76, 69, 0.16);
+}
+
+.btn-danger-outline .salur-ripple {
+    background-color: rgba(185, 28, 28, 0.16);
+}
+
+@keyframes salur-ripple-expand {
+    to {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+/* 06 · Border Chase (reserved exclusively for the primary AI Orchestrator CTA) */
+.btn-ai-chase {
+    box-shadow: 0 0 0 1px rgba(253, 186, 116, 0.5), 0 4px 14px rgba(194, 65, 12, 0.24);
+}
+
+.btn-ai-chase::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(from var(--salur-chase-angle, 0deg), transparent 0deg, transparent 245deg, rgba(255, 255, 255, 0.92) 315deg, transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: salur-border-chase 2.8s linear infinite;
+}
+
+@property --salur-chase-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@keyframes salur-border-chase {
+    to {
+        --salur-chase-angle: 360deg;
+    }
+}
+
+/* 11 · Progress Morph (active sweep fill during async work) */
+.btn-progress-active {
+    opacity: 0.96 !important;
+    cursor: wait !important;
+}
+
+.btn-progress-active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.08) 100%);
+    background-size: 200% 100%;
+    animation: salur-progress-sweep 1.15s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.btn-secondary.btn-progress-active::after {
+    background: linear-gradient(90deg, rgba(15, 76, 69, 0.04) 0%, rgba(15, 76, 69, 0.16) 50%, rgba(15, 76, 69, 0.04) 100%);
+    background-size: 200% 100%;
+}
+
+@keyframes salur-progress-sweep {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+}
+
+/* 12 · Success Transition (checkmark morph on confirmed action) */
+.btn-success-state {
+    background-color: #047857 !important;
+    border-color: #047857 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 3px 12px rgba(4, 120, 87, 0.28) !important;
+    opacity: 1 !important;
+}
+
+.btn-success-state svg.salur-check-pop {
+    animation: salur-check-in 260ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+
+@keyframes salur-check-in {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+/* 09 · Split Reveal segmented toggle (/peta mode switcher) */
+.salur-split-switch {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-surface);
+    isolation: isolate;
+}
+
+.salur-split-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 5px;
+    background-color: var(--color-pine);
+    box-shadow: 0 2px 6px rgba(15, 76, 69, 0.22);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 0;
+}
+
+.salur-split-switch[data-mode="list"] .salur-split-thumb {
+    transform: translateX(100%);
+}
+
+.salur-split-btn {
+    position: relative;
+    z-index: 1;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 5px;
+    white-space: nowrap;
+    transition: color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-ai-chase::after,
+    .btn-progress-active::after,
+    .salur-ripple,
+    .btn-success-state svg.salur-check-pop {
+        animation: none !important;
+    }
+    .btn-secondary::before,
+    .salur-split-thumb {
+        transition: none !important;
+    }
 }
 
 .field-input {
@@ -259,6 +449,14 @@
     left: 0;
 }
 
+/* Trap Leaflet internal z-index (400-1000) so header, nav, drawer, modals & toasts always stay above map */
+#salur-map,
+#intake-pin-map {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+}
+
 /* Custom Leaflet pin icons (shape + color + contrast border) */
 .salur-pin-wrapper {
     background: transparent !important;
@@ -269,8 +467,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 9999px;
     border: 2.5px solid #FFFFFF;
     box-shadow: 0 2px 8px rgba(17, 24, 22, 0.28);
@@ -279,11 +477,30 @@
     font-size: 13px;
 }
 
-.salur-pin-critical { background-color: #DC2626; }
+.salur-map-compact .salur-pin-label {
+    display: none;
+}
+
+.salur-pin-critical {
+    background-color: #DC2626;
+    animation: salur-pulse-critical 2.2s ease-out infinite;
+}
 .salur-pin-deficit { background-color: #D97706; }
 .salur-pin-safe { background-color: #059669; }
 .salur-pin-surplus { background-color: #2563EB; }
 .salur-pin-undefined { background-color: #475569; }
+
+@keyframes salur-pulse-critical {
+    0% { box-shadow: 0 2px 8px rgba(17, 24, 22, 0.28), 0 0 0 0 rgba(220, 38, 38, 0.52); }
+    70% { box-shadow: 0 2px 8px rgba(17, 24, 22, 0.28), 0 0 0 12px rgba(220, 38, 38, 0); }
+    100% { box-shadow: 0 2px 8px rgba(17, 24, 22, 0.28), 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .salur-pin-critical {
+        animation: none;
+    }
+}
 
 .salur-pin-label {
     margin-top: 2px;
@@ -296,4 +513,361 @@
     font-weight: 600;
     white-space: nowrap;
     box-shadow: 0 1px 3px rgba(17, 24, 22, 0.12);
+}
+
+@media print {
+    body {
+        background: #FFFFFF !important;
+        color: #111816 !important;
+    }
+    .no-print,
+    aside,
+    nav,
+    footer,
+    #toast-container,
+    #salur-confirm-modal {
+        display: none !important;
+    }
+    main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+    .surface-card {
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
+
+/* Desktop Icon Rail Navigation (Default: slim 68px rail, smooth expand to 248px) */
+@media (min-width: 1024px) {
+    #desktop-sidebar {
+        width: 68px;
+        transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar {
+        width: 248px;
+    }
+
+    #desktop-sidebar .salur-sidebar-header {
+        flex-direction: column;
+        padding: 1rem 0.75rem;
+        gap: 0.625rem;
+        transition: padding 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-sidebar-header {
+        flex-direction: row;
+        padding: 1rem 1rem;
+        gap: 0.5rem;
+    }
+
+    /* Smooth fade/clip for text labels instead of abrupt display:none snap */
+    #desktop-sidebar .salur-brand-text,
+    #desktop-sidebar .salur-nav-label {
+        max-width: 0;
+        opacity: 0;
+        transform: translateX(-6px);
+        overflow: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+        transition:
+            max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 180ms ease,
+            transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-brand-text,
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-label {
+        max-width: 180px;
+        opacity: 1;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+
+    #desktop-sidebar .salur-brand-wrap {
+        gap: 0;
+        transition: gap 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-brand-wrap {
+        gap: 0.625rem;
+    }
+
+    #desktop-sidebar .salur-nav-group-title {
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: 0;
+        overflow: hidden;
+        transition: max-height 240ms ease, opacity 160ms ease, margin-bottom 240ms ease;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-group-title {
+        max-height: 24px;
+        opacity: 1;
+        margin-bottom: 0.5rem;
+    }
+
+    #desktop-sidebar .salur-nav-divider {
+        opacity: 1;
+        margin: 0.25rem 0.5rem;
+        transition: opacity 200ms ease;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-divider {
+        opacity: 0;
+        margin: 0;
+        height: 0;
+        border: 0;
+    }
+
+    #desktop-sidebar .salur-nav-link {
+        width: 100%;
+        height: 42px;
+        padding-left: 13px;
+        padding-right: 13px;
+        gap: 0;
+        justify-content: flex-start;
+        transition:
+            background-color 180ms ease,
+            color 180ms ease,
+            box-shadow 180ms ease,
+            padding 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #desktop-sidebar .salur-nav-link-inner {
+        gap: 0;
+        transition: gap 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-link-inner {
+        gap: 0.625rem;
+    }
+
+    /* Distinct active pill with slim left indicator (inspired by Icon Rail highlight) */
+    #desktop-sidebar .salur-nav-link[aria-current="page"] {
+        background-color: #ECF6F4;
+        color: #0F4C45;
+        box-shadow: inset 0 0 0 1px rgba(15, 76, 69, 0.16);
+    }
+
+    #desktop-sidebar .salur-nav-link[aria-current="page"]::before {
+        content: "";
+        position: absolute;
+        left: -10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 3px;
+        height: 22px;
+        border-radius: 0 3px 3px 0;
+        background-color: #C2410C;
+    }
+
+    #desktop-sidebar .salur-nav-link:not([aria-current="page"]):hover {
+        background-color: #EEF1F0;
+        color: #111816;
+    }
+
+    /* Icon micro-scale feedback on hover */
+    #desktop-sidebar .salur-nav-link svg {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #desktop-sidebar .salur-nav-link:hover svg {
+        transform: scale(1.08);
+    }
+
+    #desktop-sidebar .salur-nav-badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        min-width: 16px;
+        height: 16px;
+        padding-left: 4px;
+        padding-right: 4px;
+        font-size: 10px;
+        transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-badge {
+        position: static;
+        min-width: 20px;
+        height: 20px;
+        padding-left: 6px;
+        padding-right: 6px;
+        font-size: 11px;
+    }
+
+    #desktop-sidebar .salur-sidebar-cash-full {
+        display: none;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-sidebar-cash-full {
+        display: block;
+    }
+
+    #desktop-sidebar .salur-sidebar-cash-mini {
+        display: flex;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-sidebar-cash-mini {
+        display: none;
+    }
+
+    #desktop-sidebar .salur-rail-icon-close {
+        display: none;
+    }
+
+    #desktop-sidebar .salur-rail-icon-open {
+        display: block;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-rail-icon-close {
+        display: block;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-rail-icon-open {
+        display: none;
+    }
+
+    #desktop-sidebar .salur-nav-scroll {
+        overflow: visible;
+    }
+
+    html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-scroll {
+        overflow-y: auto;
+    }
+
+    /* Animated floating tooltip pill (fade + slide) in Icon Rail mode */
+    #desktop-sidebar .salur-rail-tooltip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        position: absolute;
+        left: calc(100% + 12px);
+        top: 50%;
+        transform: translate(-6px, -50%);
+        opacity: 0;
+        visibility: hidden;
+        z-index: 45;
+        background-color: #111816;
+        color: #FFFFFF;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 10px;
+        border-radius: 7px;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(17, 24, 22, 0.24);
+        pointer-events: none;
+        transition:
+            opacity 180ms ease,
+            transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 180ms ease;
+    }
+
+    #desktop-sidebar .salur-rail-tooltip::before {
+        content: "";
+        position: absolute;
+        left: -4px;
+        top: 50%;
+        transform: translateY(-50%) rotate(45deg);
+        width: 8px;
+        height: 8px;
+        background-color: #111816;
+    }
+
+    html:not([data-sidebar-expanded="true"]) #desktop-sidebar .salur-nav-link:hover .salur-rail-tooltip,
+    html:not([data-sidebar-expanded="true"]) #desktop-sidebar .salur-nav-link:focus-visible .salur-rail-tooltip {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(0, -50%);
+    }
+}
+
+/* Mobile Bottom Navigation: 03 Expand Pill */
+.salur-mob-tab {
+    color: #46544F;
+    background-color: transparent;
+    padding: 0 14px;
+    gap: 0;
+    flex: 0 0 auto;
+    transition:
+        background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 200ms ease,
+        padding 320ms cubic-bezier(0.34, 1.32, 0.64, 1),
+        gap 320ms cubic-bezier(0.34, 1.32, 0.64, 1),
+        box-shadow 260ms ease,
+        transform 180ms ease;
+}
+
+.salur-mob-tab:active {
+    transform: scale(0.95);
+}
+
+.salur-mob-tab:not(.is-active):hover {
+    color: #0F4C45;
+    background-color: #EEF1F0;
+}
+
+.salur-mob-tab .salur-mob-label {
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    transform: translateX(-4px);
+    transition:
+        max-width 320ms cubic-bezier(0.34, 1.32, 0.64, 1),
+        opacity 200ms ease,
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.salur-mob-tab.is-active {
+    background-color: #0F4C45;
+    color: #FFFFFF;
+    padding: 0 18px;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(15, 76, 69, 0.32);
+}
+
+.salur-mob-tab.is-active .salur-mob-label {
+    max-width: 96px;
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.salur-mob-tab .salur-mob-badge {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    border: 1.5px solid #FFFFFF;
+}
+
+.salur-mob-tab.is-active .salur-mob-badge {
+    border-color: #0F4C45;
+}
+
+/* Smooth Mobile Drawer Slide (1 Overlay) */
+#mobile-nav-drawer {
+    border-top-left-radius: 14px;
+    border-bottom-left-radius: 14px;
+    transform: translateX(100%);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#mobile-nav-drawer.is-open {
+    transform: translateX(0);
+}
+
+#mobile-drawer-backdrop {
+    opacity: 0;
+    transition: opacity 240ms ease;
+}
+
+#mobile-drawer-backdrop.is-open {
+    opacity: 1;
 }

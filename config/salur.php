@@ -14,11 +14,11 @@ return [
         'default_critical_threshold' => 0.40,
         'default_surplus_threshold' => 1.20,
         'preset_locations' => [
-            ['label' => 'Pusat Kota (Cendana)', 'latitude' => -6.2088, 'longitude' => 106.8456],
-            ['label' => 'Kecamatan Sukamaju (Barat)', 'latitude' => -6.2250, 'longitude' => 106.8250],
-            ['label' => 'Kecamatan Harapan (Timur)', 'latitude' => -6.1950, 'longitude' => 106.8700],
-            ['label' => 'Desa Cibodas (Utara)', 'latitude' => -6.1750, 'longitude' => 106.8450],
-            ['label' => 'Kampung Pesisir (Selatan)', 'latitude' => -6.2450, 'longitude' => 106.8500],
+            ['label' => 'Pusat Kota Cilegon (Purwakarta / Alun-Alun)', 'latitude' => -6.0101, 'longitude' => 106.0399],
+            ['label' => 'Kecamatan Citangkil (Cilegon Barat)', 'latitude' => -6.0405, 'longitude' => 106.0150],
+            ['label' => 'Kecamatan Cibeber (Cilegon Timur)', 'latitude' => -6.0371, 'longitude' => 106.0636],
+            ['label' => 'Kecamatan Grogol (Cilegon Utara)', 'latitude' => -5.9700, 'longitude' => 106.0217],
+            ['label' => 'Kecamatan Ciwandan (Pesisir Barat Daya)', 'latitude' => -6.0333, 'longitude' => 105.9833],
         ],
     ],
 

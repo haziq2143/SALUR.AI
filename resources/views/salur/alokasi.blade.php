@@ -5,7 +5,7 @@
 
 @section('header_actions')
     @if ($activeRole === 'COORDINATOR')
-        <button type="button" id="btn-run-allocation" class="btn-hitl">
+        <button type="button" id="btn-run-allocation" class="btn-hitl btn-ai-chase">
             <x-icon name="cpu" class="w-4 h-4" />
             <span>Jalankan Analisis Ulang</span>
         </button>
@@ -46,7 +46,7 @@
             </p>
             @if ($activeRole === 'COORDINATOR')
                 <div class="pt-2">
-                    <button type="button" data-trigger-run class="btn-hitl">
+                    <button type="button" data-trigger-run class="btn-hitl btn-ai-chase">
                         <x-icon name="cpu" class="w-4 h-4" />
                         <span>Jalankan Analisis AI Pertama</span>
                     </button>
@@ -54,9 +54,9 @@
             @endif
         </section>
     @else
-        {{-- Plan summary strip --}}
-        <section class="surface-card p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
+        {{-- Plan summary strip + Cash Saved Callout --}}
+        <section class="surface-card p-5 mb-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-6 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="font-mono text-xs font-bold text-[#0F4C45]">{{ $latestPlan->code }}</span>
                     <span class="px-2 py-0.5 rounded-[4px] bg-[#EEF1F0] text-[#46544F] text-[11px] font-semibold">
@@ -70,8 +70,12 @@
                     Menjalankan ulang akan membatalkan item <strong>PENDING/STALE</strong> lama yang belum disetujui, namun menjaga item <strong>APPROVED/CONFLICT</strong>.
                 </p>
             </div>
-            <div class="text-right">
-                <p class="text-xs text-[#5F6E69]">Estimasi Total Belanja Disarankan</p>
+            <div class="lg:col-span-3 rounded-[8px] border border-[#6EE7B7] bg-[#ECFDF5] px-4 py-2.5">
+                <p class="text-[11px] font-semibold text-[#047857]">Kas Dihemat (Redistribusi)</p>
+                <p class="text-base font-bold text-[#065F46] tabular-nums">{{ \App\Services\LogisticsCalculator::formatRupiah((int) ($savedByRedistribution ?? 0)) }}</p>
+            </div>
+            <div class="lg:col-span-3 lg:text-right">
+                <p class="text-xs text-[#5F6E69]">Estimasi Belanja Tunai</p>
                 <p class="text-lg font-bold text-[#111816] tabular-nums">{{ \App\Services\LogisticsCalculator::formatRupiah((int) $latestPlan->total_suggested_cost) }}</p>
             </div>
         </section>
@@ -243,8 +247,7 @@
             const question = document.getElementById('ask-ai-question');
             const answer = document.getElementById('ask-ai-answer');
             const snapshot = document.getElementById('ask-ai-snapshot');
-            submit.disabled = true;
-            submit.textContent = 'Memikirkan...';
+            const restore = window.SalurApp.setButtonProgress(submit, 'Memikirkan...');
             answer.classList.add('hidden');
             snapshot.classList.add('hidden');
 
@@ -259,26 +262,24 @@
                     snapshot.textContent = `Snapshot data: ${new Date(res.snapshot_at).toLocaleString('id-ID')}`;
                     snapshot.classList.remove('hidden');
                 }
+                restore();
+                window.SalurApp.setButtonSuccess(submit, 'Terjawab', 1400);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
-            } finally {
-                submit.disabled = false;
-                submit.textContent = 'Tanya';
+                restore();
             }
         });
 
         const runAlloc = async (btn) => {
-            btn.disabled = true;
-            const prev = btn.innerHTML;
-            btn.textContent = 'Menghitung...';
+            const restore = window.SalurApp.setButtonProgress(btn, 'Menganalisis...');
             try {
                 await window.SalurApp.apiFetch('/api/allocations/run', { method: 'POST' });
+                window.SalurApp.setButtonSuccess(btn, 'Rencana Siap');
                 window.SalurApp.showToast('Rencana alokasi baru selesai disusun.', 'success');
-                window.setTimeout(() => window.location.reload(), 550);
+                window.setTimeout(() => window.location.reload(), 650);
             } catch (err) {
                 window.SalurApp.showToast(err.message, 'error');
-                btn.disabled = false;
-                btn.innerHTML = prev;
+                restore();
             }
         };
 

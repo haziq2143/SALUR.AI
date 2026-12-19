@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SALUR.AI') | SALUR.AI</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <script>
+        try {
+            if (window.localStorage.getItem('salur_sidebar_expanded') === '1') {
+                document.documentElement.setAttribute('data-sidebar-expanded', 'true');
+            }
+        } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +23,7 @@
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
     {{-- Demo Mode Banner --}}
-    <div class="bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
+    <div class="no-print bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-semibold">
                 <x-icon name="alert-circle" class="w-4 h-4 shrink-0 text-[#C2410C]" />
@@ -62,58 +70,75 @@
     @endphp
 
     <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
-        {{-- Desktop Sidebar --}}
-        <aside class="hidden lg:flex lg:flex-col lg:w-64 shrink-0 bg-white border-r border-[#E2E7E5]">
-            <div class="px-5 py-5 border-b border-[#E2E7E5]">
-                <a href="{{ route('portal') }}" class="flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-[8px] bg-[#0F4C45] text-white flex items-center justify-center shrink-0">
-                        <x-icon name="arrow-left-right" class="w-5 h-5" />
-                    </span>
-                    <div>
-                        <span class="block text-base font-bold tracking-tight text-[#111816] leading-tight">SALUR.AI</span>
-                        <span class="block text-[11px] font-medium text-[#5F6E69] leading-tight">Koordinator Logistik</span>
-                    </div>
+        {{-- Desktop Sidebar (Icon Rail 256px <-> 68px) --}}
+        <aside id="desktop-sidebar" class="no-print hidden lg:flex lg:flex-col shrink-0 bg-white border-r border-[#E2E7E5] relative z-20">
+            <div class="salur-sidebar-header px-4 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
+                <a href="{{ route('portal') }}" class="inline-flex min-w-0" title="SALUR.AI: Portal Donatur">
+                    <x-brand-logo />
                 </a>
+                <button type="button"
+                        id="sidebar-rail-toggle"
+                        aria-label="Perkecil atau lebarkan navigasi samping"
+                        aria-expanded="true"
+                        aria-controls="desktop-sidebar"
+                        title="Perkecil / lebarkan sidebar"
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-[6px] border border-[#E2E7E5] text-[#46544F] hover:bg-[#EEF1F0] hover:text-[#111816] shrink-0 transition-colors">
+                    <x-icon name="panel-left-close" class="salur-rail-icon-close w-4 h-4" />
+                    <x-icon name="panel-left-open" class="salur-rail-icon-open w-4 h-4 hidden" />
+                </button>
             </div>
 
-            <nav aria-label="Navigasi utama" class="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+            <nav aria-label="Navigasi utama" class="salur-nav-scroll flex-1 px-2.5 py-4 space-y-5 overflow-y-auto">
                 <div>
-                    <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Akses Publik</p>
+                    <p class="salur-nav-group-title px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Akses Publik</p>
                     <ul class="space-y-1">
                         @foreach ($publicNav as $item)
                             @php $isActive = $currentNav === $item['id']; @endphp
                             <li>
                                 <a href="{{ $item['href'] }}"
-                                   class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[8px] text-sm font-medium transition-colors {{ $isActive ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F] hover:bg-[#EEF1F0] hover:text-[#111816]' }}"
+                                   title="{{ $item['label'] }}"
+                                   aria-label="{{ $item['label'] }}"
+                                   class="salur-nav-link relative flex items-center justify-between rounded-[8px] text-sm font-medium {{ $isActive ? 'font-semibold' : 'text-[#46544F]' }}"
                                    @if($isActive) aria-current="page" @endif>
-                                    <span class="flex items-center gap-2.5 min-w-0">
-                                        <x-icon :name="$item['icon']" class="w-4 h-4 shrink-0" />
-                                        <span class="truncate">{{ $item['label'] }}</span>
+                                    <span class="salur-nav-link-inner flex items-center min-w-0">
+                                        <x-icon :name="$item['icon']" class="w-[18px] h-[18px] shrink-0" />
+                                        <span class="salur-nav-label">{{ $item['label'] }}</span>
                                     </span>
+                                    <span class="salur-rail-tooltip" role="tooltip">{{ $item['label'] }}</span>
                                 </a>
                             </li>
                         @endforeach
                     </ul>
                 </div>
 
+                <hr class="salur-nav-divider border-[#E2E7E5]">
+
                 <div>
-                    <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Operasional Posko</p>
+                    <p class="salur-nav-group-title px-3 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Operasional Posko</p>
                     <ul class="space-y-1">
                         @foreach ($opsNav as $item)
                             @php $isActive = $currentNav === $item['id']; @endphp
                             <li>
                                 <a href="{{ $item['href'] }}"
-                                   class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[8px] text-sm font-medium transition-colors {{ $isActive ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F] hover:bg-[#EEF1F0] hover:text-[#111816]' }}"
+                                   title="{{ $item['label'] }}"
+                                   aria-label="{{ $item['label'] }}"
+                                   class="salur-nav-link relative flex items-center justify-between rounded-[8px] text-sm font-medium {{ $isActive ? 'font-semibold' : 'text-[#46544F]' }}"
                                    @if($isActive) aria-current="page" @endif>
-                                    <span class="flex items-center gap-2.5 min-w-0">
-                                        <x-icon :name="$item['icon']" class="w-4 h-4 shrink-0" />
-                                        <span class="truncate">{{ $item['label'] }}</span>
+                                    <span class="salur-nav-link-inner flex items-center min-w-0">
+                                        <x-icon :name="$item['icon']" class="w-[18px] h-[18px] shrink-0" />
+                                        <span class="salur-nav-label">{{ $item['label'] }}</span>
                                     </span>
                                     @if (!empty($item['badge']) && $item['badge'] > 0)
-                                        <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#C2410C] text-white text-[11px] font-bold tabular-nums">
+                                        <span class="salur-nav-badge inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#C2410C] text-white text-[11px] font-bold tabular-nums">
                                             {{ $item['badge'] }}
                                         </span>
                                     @endif
+                                    <span class="salur-rail-tooltip" role="tooltip">
+                                        {{ $item['label'] }}
+                                        @if (!empty($item['badge']) && $item['badge'] > 0)
+                                            <span class="px-1.5 py-0.5 rounded-full bg-[#C2410C] text-white text-[10px] font-bold tabular-nums">{{ $item['badge'] }}</span>
+                                        @endif
+                                    </span>
                                 </a>
                             </li>
                         @endforeach
@@ -122,14 +147,22 @@
             </nav>
 
             @if (isset($reconciliation))
-                <div class="p-4 border-t border-[#E2E7E5] bg-[#F7F8F7] text-xs space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[#5F6E69] font-medium">Kas Tersedia</span>
-                        <span class="font-bold text-[#111816] tabular-nums">{{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['available_cash']) }}</span>
+                <div class="p-3 border-t border-[#E2E7E5] bg-[#F7F8F7] text-xs">
+                    <div class="salur-sidebar-cash-full space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#5F6E69] font-medium">Kas Tersedia</span>
+                            <span class="font-bold text-[#111816] tabular-nums">{{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['available_cash']) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#5F6E69]">Terpesan (Approved)</span>
+                            <span class="font-semibold text-[#9A3412] tabular-nums">{{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['reserved_cash_committed']) }}</span>
+                        </div>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-[#5F6E69]">Terpesan (Approved)</span>
-                        <span class="font-semibold text-[#9A3412] tabular-nums">{{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['reserved_cash_committed']) }}</span>
+                    <div class="salur-sidebar-cash-mini items-center justify-center py-1"
+                         title="Kas Tersedia: {{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['available_cash']) }} | Terpesan: {{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['reserved_cash_committed']) }}">
+                        <span class="w-8 h-8 rounded-[8px] bg-[#ECF6F4] border border-[#1B7A6E]/30 text-[#0F4C45] flex items-center justify-center">
+                            <x-icon name="shield-check" class="w-4 h-4" />
+                        </span>
                     </div>
                 </div>
             @endif
@@ -138,12 +171,9 @@
         {{-- Main column --}}
         <div class="flex-1 flex flex-col min-w-0">
             {{-- Mobile Header --}}
-            <header class="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center justify-between">
-                <a href="{{ route('portal') }}" class="flex items-center gap-2">
-                    <span class="w-8 h-8 rounded-[6px] bg-[#0F4C45] text-white flex items-center justify-center shrink-0">
-                        <x-icon name="arrow-left-right" class="w-4 h-4" />
-                    </span>
-                    <span class="text-sm font-bold tracking-tight text-[#111816]">SALUR.AI</span>
+            <header class="no-print lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center justify-between">
+                <a href="{{ route('portal') }}" class="inline-flex">
+                    <x-brand-logo size="sm" :show-subtitle="false" />
                 </a>
                 <button type="button"
                         id="mobile-menu-toggle"
@@ -156,7 +186,7 @@
             </header>
 
             {{-- Desktop compact header --}}
-            <header class="hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-[#E2E7E5]">
+            <header class="no-print hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-[#E2E7E5]">
                 <div class="min-w-0">
                     <p class="text-xs font-medium text-[#5F6E69] truncate">{{ $campaign->title ?? 'Kampanye Simulasi' }}</p>
                     <h1 class="text-xl font-bold tracking-tight text-[#111816] truncate">@yield('page_title', 'SALUR.AI')</h1>
@@ -190,29 +220,44 @@
         </div>
     </div>
 
-    {{-- Mobile Bottom Navigation (44px+ targets) --}}
-    <nav aria-label="Navigasi bawah seluler" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E7E5] px-1 py-1 grid grid-cols-4">
-        @php
-            $mobileQuick = [
-                ['id' => 'portal', 'label' => 'Portal', 'href' => route('portal'), 'icon' => 'home'],
-                ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
-                ['id' => 'approval', 'label' => 'Approval', 'href' => route('approval'), 'icon' => 'shield-check'],
-                ['id' => 'laporan', 'label' => 'Laporan', 'href' => route('laporan'), 'icon' => 'lock'],
-            ];
-        @endphp
-        @foreach ($mobileQuick as $m)
-            @php $isActive = $currentNav === $m['id']; @endphp
-            <a href="{{ $m['href'] }}"
-               class="flex flex-col items-center justify-center min-h-[48px] rounded-[8px] text-[11px] font-medium {{ $isActive ? 'text-[#0F4C45] bg-[#ECF6F4] font-semibold' : 'text-[#5F6E69]' }}">
-                <x-icon :name="$m['icon']" class="w-5 h-5 mb-0.5" />
-                <span>{{ $m['label'] }}</span>
-            </a>
-        @endforeach
-    </nav>
+    {{-- Mobile Bottom Navigation: 03 Expand Pill (matches navigasimobile.mp4, stays above Leaflet) --}}
+    <div class="no-print lg:hidden fixed bottom-0 inset-x-0 z-[1050] pointer-events-none px-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
+        <nav id="mobile-expand-nav"
+             aria-label="Navigasi bawah seluler"
+             class="pointer-events-auto relative mx-auto max-w-md bg-white/95 backdrop-blur-md border border-[#DCE3E0] rounded-full shadow-[0_10px_28px_rgba(17,24,22,0.14)] p-1.5 flex items-center justify-between gap-1">
+            @php
+                $mobileQuick = [
+                    ['id' => 'portal', 'label' => 'Portal', 'href' => route('portal'), 'icon' => 'home'],
+                    ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
+                    ['id' => 'approval', 'label' => 'Approval', 'href' => route('approval'), 'icon' => 'shield-check', 'badge' => $pendingApprovalCount ?? 0],
+                    ['id' => 'laporan', 'label' => 'Laporan', 'href' => route('laporan'), 'icon' => 'lock'],
+                ];
+            @endphp
+            @foreach ($mobileQuick as $idx => $m)
+                @php $isActive = $currentNav === $m['id']; @endphp
+                <a href="{{ $m['href'] }}"
+                   data-tab-id="{{ $m['id'] }}"
+                   data-tab-idx="{{ $idx }}"
+                   aria-label="{{ $m['label'] }}"
+                   class="salur-mob-tab relative inline-flex items-center justify-center rounded-full min-h-[44px] {{ $isActive ? 'is-active' : '' }}"
+                   @if($isActive) aria-current="page" @endif>
+                    <span class="relative inline-flex items-center justify-center shrink-0">
+                        <x-icon :name="$m['icon']" class="w-5 h-5" />
+                        @if (!empty($m['badge']) && $m['badge'] > 0)
+                            <span class="salur-mob-badge inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-[#C2410C] text-white text-[10px] font-bold tabular-nums">
+                                {{ $m['badge'] }}
+                            </span>
+                        @endif
+                    </span>
+                    <span class="salur-mob-label">{{ $m['label'] }}</span>
+                </a>
+            @endforeach
+        </nav>
+    </div>
 
-    {{-- Mobile Full Drawer --}}
-    <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/40"></div>
-    <aside id="mobile-nav-drawer" aria-label="Menu lengkap" class="hidden fixed top-0 right-0 bottom-0 z-50 w-72 max-w-[85vw] bg-white shadow-xl flex flex-col">
+    {{-- Mobile Full Drawer (Smooth Slide, always above Leaflet) --}}
+    <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-[1100] bg-black/40"></div>
+    <aside id="mobile-nav-drawer" aria-label="Menu lengkap" aria-hidden="true" class="hidden fixed top-0 right-0 bottom-0 z-[1200] w-72 max-w-[85vw] bg-white shadow-xl flex flex-col">
         <div class="px-4 py-3 border-b border-[#E2E7E5] flex items-center justify-between">
             <span class="font-bold text-sm text-[#111816]">Menu SALUR.AI</span>
             <button type="button" id="mobile-menu-close" aria-label="Tutup menu" class="w-10 h-10 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
@@ -246,8 +291,29 @@
         </div>
     </aside>
 
+    {{-- Reusable Custom Confirmation / Prompt Modal (replaces native confirm/prompt) --}}
+    <div id="salur-confirm-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="scm-title">
+        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+            <div class="flex items-start justify-between gap-3">
+                <h2 id="scm-title" class="text-base font-bold text-[#111816]">Konfirmasi Tindakan</h2>
+                <button type="button" id="scm-close-btn" aria-label="Tutup dialog" class="w-8 h-8 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0] text-[#46544F] shrink-0">
+                    <x-icon name="x" class="w-4 h-4" />
+                </button>
+            </div>
+            <p id="scm-message" class="text-sm text-[#46544F] leading-relaxed"></p>
+            <div id="scm-input-wrap" class="hidden space-y-1.5">
+                <label id="scm-input-label" for="scm-input" class="block text-xs font-semibold text-[#111816]">Alasan / Catatan</label>
+                <textarea id="scm-input" rows="2" class="field-input text-sm"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-[#E2E7E5]">
+                <button type="button" id="scm-cancel-btn" class="btn-secondary text-xs min-h-[38px]">Batal</button>
+                <button type="button" id="scm-confirm-btn" class="btn-primary text-xs min-h-[38px]">Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
     {{-- Toast Notification Container --}}
-    <div id="toast-container" class="pointer-events-none fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2" aria-live="polite"></div>
+    <div id="toast-container" class="pointer-events-none fixed bottom-20 lg:bottom-6 right-4 z-[1400] flex flex-col gap-2" aria-live="polite"></div>
 
     @stack('scripts')
 </body>

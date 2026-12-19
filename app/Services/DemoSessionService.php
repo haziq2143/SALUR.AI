@@ -137,13 +137,13 @@ class DemoSessionService
                 ]);
             }
 
-            // Synthetic coordinates matching Section 9.2 exact seed blueprint
+            // Verified coordinates inside Kota Cilegon, Banten (BPS bounds: -5.873..-6.068 S, 105.901..106.086 E)
             $sukamaju = Posko::create([
                 'campaign_id' => $campaign->id,
                 'name' => 'Posko Sukamaju',
-                'address_label' => 'Kecamatan Sukamaju (Barat)',
-                'latitude' => -6.2250,
-                'longitude' => 106.8250,
+                'address_label' => 'Kec. Citangkil, Kota Cilegon (Simulasi)',
+                'latitude' => -6.0405,
+                'longitude' => 106.0150,
                 'headcount_kk' => 45,
                 'vulnerable_groups' => '12 Balita, 6 Lansia',
             ]);
@@ -151,9 +151,9 @@ class DemoSessionService
             $induk = Posko::create([
                 'campaign_id' => $campaign->id,
                 'name' => 'Posko Induk Cendana',
-                'address_label' => 'Pusat Kota (Cendana)',
-                'latitude' => -6.2088,
-                'longitude' => 106.8456,
+                'address_label' => 'Area Alun-Alun / Kec. Purwakarta, Kota Cilegon (Simulasi)',
+                'latitude' => -6.0101,
+                'longitude' => 106.0399,
                 'headcount_kk' => 30,
                 'vulnerable_groups' => '4 Balita, 5 Lansia',
             ]);
@@ -161,9 +161,9 @@ class DemoSessionService
             $harapan = Posko::create([
                 'campaign_id' => $campaign->id,
                 'name' => 'Posko Harapan',
-                'address_label' => 'Kecamatan Harapan (Timur)',
-                'latitude' => -6.1950,
-                'longitude' => 106.8700,
+                'address_label' => 'Kec. Cibeber, Kota Cilegon (Simulasi)',
+                'latitude' => -6.0371,
+                'longitude' => 106.0636,
                 'headcount_kk' => 20,
                 'vulnerable_groups' => '2 Balita',
             ]);
