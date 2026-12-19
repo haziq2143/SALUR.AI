@@ -4,8 +4,16 @@
 ])
 
 @php
-    $dim = $size === 'sm' ? 'w-8 h-8' : 'w-9 h-9';
-    $titleClass = $size === 'sm' ? 'text-sm' : 'text-base';
+    $dim = match ($size) {
+        'sm' => 'w-8 h-8',
+        'lg' => 'w-11 h-11',
+        default => 'w-9 h-9',
+    };
+    $titleClass = match ($size) {
+        'sm' => 'text-sm',
+        'lg' => 'text-lg',
+        default => 'text-base',
+    };
 @endphp
 
 <span {{ $attributes->merge(['class' => 'salur-brand-wrap inline-flex items-center gap-2.5']) }}>

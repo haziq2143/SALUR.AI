@@ -11,59 +11,59 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body {
-            background: #f7f4ed;
-            color: #17130e;
+            background: #F7F4ED;
+            color: #111816;
             font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
             overflow-x: clip;
         }
         .auth-grain {
-            background-image: radial-gradient(rgba(23, 19, 14, .09) .6px, transparent .6px);
+            background-image: radial-gradient(rgba(17, 24, 22, .09) .6px, transparent .6px);
             background-size: 8px 8px;
         }
         .auth-shell {
-            border: 1px solid rgba(23, 19, 14, .09);
-            box-shadow: 0 36px 96px rgba(48, 38, 24, .14);
+            border: 1px solid rgba(17, 24, 22, .10);
+            box-shadow: 0 32px 80px rgba(15, 76, 69, .12);
         }
         .auth-visual {
             background:
-                radial-gradient(circle at 18% 18%, rgba(21, 87, 214, 0.34) 0%, transparent 48%),
-                radial-gradient(circle at 86% 78%, rgba(255, 90, 60, 0.20) 0%, transparent 45%),
-                linear-gradient(165deg, #0b111c 0%, #131e31 62%, #0e1522 100%);
+                radial-gradient(circle at 18% 18%, rgba(27, 122, 110, 0.38) 0%, transparent 48%),
+                radial-gradient(circle at 86% 78%, rgba(194, 65, 12, 0.22) 0%, transparent 45%),
+                linear-gradient(165deg, #071F1C 0%, #0A2A25 62%, #08241F 100%);
         }
         .auth-input {
             width: 100%;
             min-height: 46px;
-            border-radius: 12px;
-            border: 1.5px solid #ddd6c9;
-            background: #ffffff;
-            color: #17130e;
+            border-radius: 8px;
+            border: 1.5px solid #C9D2CF;
+            background: #FFFFFF;
+            color: #111816;
             padding: 0.65rem 0.9rem;
             font-size: 0.9rem;
             transition: border-color .18s ease, box-shadow .18s ease;
         }
         .auth-input:focus {
             outline: none;
-            border-color: #1557d6;
-            box-shadow: 0 0 0 3px rgba(21, 87, 214, 0.14);
+            border-color: #0F4C45;
+            box-shadow: 0 0 0 3px rgba(15, 76, 69, 0.14);
         }
         .auth-input.has-error {
-            border-color: #dc2626;
+            border-color: #DC2626;
         }
         .auth-input.has-error:focus {
             box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
         }
         .auth-role-card {
-            border: 1.5px solid #e2dcd0;
-            background: #fcfbf7;
-            border-radius: 14px;
+            border: 1.5px solid #E2E7E5;
+            background: #FFFFFF;
+            border-radius: 10px;
             padding: 0.65rem 0.75rem;
             cursor: pointer;
             transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
         }
         .auth-role-card:has(input:checked) {
-            border-color: #1557d6;
-            background: #eff6ff;
-            box-shadow: 0 0 0 3px rgba(21, 87, 214, 0.10);
+            border-color: #0F4C45;
+            background: #ECF6F4;
+            box-shadow: 0 0 0 3px rgba(15, 76, 69, 0.10);
         }
         @keyframes wheelSpin {
             from { transform: rotate3d(0, 0, 1, 0deg); }
@@ -94,11 +94,10 @@
 
     {{-- Top Minimal Header --}}
     <header class="relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 sm:px-8 pt-6 pb-4">
-        <a href="{{ route('home') }}" class="flex items-center gap-2.5 group">
-            <span class="grid h-10 w-10 place-items-center rounded-full bg-[#17130e] text-sm font-extrabold text-white shadow-sm transition-transform group-hover:scale-105">S</span>
-            <span class="text-lg font-bold tracking-tight text-[#17130e]">SALUR<span class="text-[#1557d6]">.AI</span></span>
+        <a href="{{ route('home') }}" class="inline-flex items-center" aria-label="SALUR.AI, kembali ke beranda">
+            <x-brand-logo size="lg" :show-subtitle="false" />
         </a>
-        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 rounded-full border border-[#d6cfc2] bg-white/85 px-4 py-2 text-xs font-bold text-[#17130e] hover:border-[#1557d6] hover:text-[#1557d6] transition-colors">
+        <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 rounded-[8px] border border-[#C9D2CF] bg-white/85 px-4 py-2 text-xs font-bold text-[#111816] hover:border-[#0F4C45] hover:text-[#0F4C45] transition-colors">
             <span aria-hidden="true">←</span>
             <span>Kembali ke beranda</span>
         </a>
@@ -106,7 +105,7 @@
 
     {{-- Centered Auth Card --}}
     <main class="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-8 py-6 pb-12">
-        <div class="auth-shell w-full max-w-[1040px] overflow-hidden rounded-[30px] bg-[#fffdf7] grid lg:grid-cols-[46%_54%]">
+        <div class="auth-shell w-full max-w-[1040px] overflow-hidden rounded-[24px] bg-[#FFFDF7] grid lg:grid-cols-[46%_54%]">
             {{-- Left Visual 3D Panel --}}
             <aside class="auth-visual hidden lg:flex flex-col justify-between p-9 text-white relative overflow-hidden">
                 <div>
@@ -157,13 +156,13 @@
             {{-- Right Form Panel --}}
             <section class="p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
                 {{-- Switch Tabs --}}
-                <div class="mb-7 inline-grid w-full grid-cols-2 rounded-full bg-[#f0ece3] p-1 border border-[#e3ddd1]">
+                <div class="mb-7 inline-grid w-full grid-cols-2 rounded-[10px] bg-[#EEF1F0] p-1 border border-[#E2E7E5]">
                     <a href="{{ route('login') }}"
-                       class="rounded-full py-2.5 text-center text-xs sm:text-sm font-bold transition-all {{ request()->routeIs('login') ? 'bg-[#17130e] text-white shadow-sm' : 'text-[#5e574e] hover:text-[#17130e]' }}">
+                       class="rounded-[8px] py-2.5 text-center text-xs sm:text-sm font-bold transition-all {{ request()->routeIs('login') ? 'bg-[#0F4C45] text-white shadow-sm' : 'text-[#5F6E69] hover:text-[#111816]' }}">
                         Masuk
                     </a>
                     <a href="{{ route('register') }}"
-                       class="rounded-full py-2.5 text-center text-xs sm:text-sm font-bold transition-all {{ request()->routeIs('register') ? 'bg-[#17130e] text-white shadow-sm' : 'text-[#5e574e] hover:text-[#17130e]' }}">
+                       class="rounded-[8px] py-2.5 text-center text-xs sm:text-sm font-bold transition-all {{ request()->routeIs('register') ? 'bg-[#0F4C45] text-white shadow-sm' : 'text-[#5F6E69] hover:text-[#111816]' }}">
                         Daftar Akun
                     </a>
                 </div>
@@ -173,8 +172,8 @@
         </div>
     </main>
 
-    <footer class="relative z-10 pb-6 text-center text-[11px] text-[#6d655b] px-4">
-        SALUR.AI · PADECO 2026. Data operasional di aplikasi ini menggunakan <strong class="text-[#17130e]">DATA DEMO</strong>.
+    <footer class="relative z-10 pb-6 text-center text-[11px] text-[#5F6E69] px-4">
+        SALUR.AI · PADECO 2026. Data operasional di aplikasi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.
     </footer>
 
     <script>

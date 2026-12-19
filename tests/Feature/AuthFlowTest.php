@@ -121,8 +121,40 @@ class AuthFlowTest extends TestCase
         $this->actingAs($user)->get('/login')->assertRedirect('/dashboard');
         $this->actingAs($user)->get('/register')->assertRedirect('/dashboard');
 
-        $this->post('/logout')->assertRedirect('/');
+        $response = $this->post('/logout');
+        $response->assertRedirect(route('home'));
+        $response->assertSessionHas('auth_success', 'Kamu sudah keluar dari akun.');
         $this->assertGuest();
         $this->get('/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_logout_returns_to_landing_with_confirmation(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/logout')->assertRedirect(route('home'));
+        $this->assertGuest();
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Kamu sudah keluar dari akun.')
+            ->assertSee('Masuk')
+            ->assertDontSee('action="'.route('logout').'"', false);
+    }
+
+    public function test_landing_shows_logout_control_for_authenticated_users(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('action="'.route('logout').'"', false)
+            ->assertDontSee('aria-label="Keluar dari akun"', false);
+
+        $user = User::factory()->create(['name' => 'Sari Koordinator']);
+
+        $this->actingAs($user)->get(route('home'))
+            ->assertOk()
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertSee('aria-label="Keluar dari akun"', false)
+            ->assertSee('Sari Koordinator');
     }
 }

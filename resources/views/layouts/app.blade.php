@@ -53,7 +53,8 @@
 
     @php
         $publicNav = [
-            ['id' => 'portal', 'label' => 'Portal Donatur', 'href' => route('portal'), 'icon' => 'home'],
+            ['id' => 'home', 'label' => 'Beranda', 'href' => route('home'), 'icon' => 'home'],
+            ['id' => 'portal', 'label' => 'Portal Donatur', 'href' => route('portal'), 'icon' => 'heart'],
             ['id' => 'peta', 'label' => 'Peta Posko', 'href' => route('peta'), 'icon' => 'map-pin'],
             ['id' => 'laporan', 'label' => 'Laporan Publik', 'href' => route('laporan'), 'icon' => 'lock'],
         ];
@@ -74,7 +75,7 @@
         @if (($activeNav ?? '') !== 'landing')
         <aside id="desktop-sidebar" class="no-print hidden lg:flex lg:flex-col shrink-0 bg-white border-r border-[#E2E7E5] relative z-20">
             <div class="salur-sidebar-header px-4 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
-                <a href="{{ route('portal') }}" class="inline-flex min-w-0" title="SALUR.AI: Portal Donatur">
+                <a href="{{ route('dashboard') }}" class="inline-flex min-w-0" title="SALUR.AI: Dasbor Operasional">
                     <x-brand-logo />
                 </a>
                 <button type="button"
@@ -91,7 +92,7 @@
 
             <nav aria-label="Navigasi utama" class="salur-nav-scroll flex-1 px-2.5 py-4 space-y-5 overflow-y-auto">
                 <div>
-                    <p class="salur-nav-group-title px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Akses Publik</p>
+                    <p class="salur-nav-group-title px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Portal &amp; Transparansi</p>
                     <ul class="space-y-1">
                         @foreach ($publicNav as $item)
                             @php $isActive = $currentNav === $item['id']; @endphp
@@ -195,7 +196,7 @@
             {{-- Mobile Header --}}
             @if (($activeNav ?? '') !== 'landing')
             <header class="no-print lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center justify-between">
-                <a href="{{ route('portal') }}" class="inline-flex">
+                <a href="{{ route('dashboard') }}" class="inline-flex">
                     <x-brand-logo size="sm" :show-subtitle="false" />
                 </a>
                 <button type="button"
@@ -247,6 +248,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p>SALUR.AI (PADECO 2026, Tema 01: Produktivitas &amp; Bisnis Sosial). Seluruh angka dan laporan di sesi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.</p>
                     <div class="flex items-center gap-4">
+                        <a href="{{ route('home') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Beranda</a>
                         <a href="{{ route('portal') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Portal Donatur</a>
                         <a href="{{ route('peta') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Peta Posko</a>
                         <a href="{{ route('laporan') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Laporan Publik</a>
@@ -305,7 +307,7 @@
         </div>
         <div class="flex-1 overflow-y-auto p-3 space-y-4">
             <div>
-                <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Akses Publik</p>
+                <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Portal &amp; Transparansi</p>
                 @foreach ($publicNav as $item)
                     <a href="{{ $item['href'] }}" class="flex items-center gap-3 px-3 py-3 rounded-[8px] text-sm font-medium {{ $currentNav === $item['id'] ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F]' }}">
                         <x-icon :name="$item['icon']" class="w-4 h-4" />

@@ -32,6 +32,11 @@
     --color-terra-soft: #FFF4ED;
     --color-terra-border: #FDBA74;
 
+    /* Public editorial surface (landing & auth) */
+    --color-editorial-canvas: #F7F4ED;
+    --color-editorial-surface: #FFFDF7;
+    --color-editorial-accent: #F4C95D;
+
     /* Inventory Status Pairs (WCAG AA checked) */
     --color-crit-bg: #FEF2F2;
     --color-crit-border: #FCA5A5;
