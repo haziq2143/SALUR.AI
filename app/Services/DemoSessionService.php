@@ -142,8 +142,8 @@ class DemoSessionService
                 'campaign_id' => $campaign->id,
                 'name' => 'Posko Sukamaju',
                 'address_label' => 'Kecamatan Sukamaju (Barat)',
-                'latitude' => -7.0085,
-                'longitude' => 106.0110,
+                'latitude' => -6.2250,
+                'longitude' => 106.8250,
                 'headcount_kk' => 45,
                 'vulnerable_groups' => '12 Balita, 6 Lansia',
             ]);
@@ -152,8 +152,8 @@ class DemoSessionService
                 'campaign_id' => $campaign->id,
                 'name' => 'Posko Induk Cendana',
                 'address_label' => 'Pusat Kota (Cendana)',
-                'latitude' => -6.9932,
-                'longitude' => 106.0385,
+                'latitude' => -6.2088,
+                'longitude' => 106.8456,
                 'headcount_kk' => 30,
                 'vulnerable_groups' => '4 Balita, 5 Lansia',
             ]);
@@ -162,8 +162,8 @@ class DemoSessionService
                 'campaign_id' => $campaign->id,
                 'name' => 'Posko Harapan',
                 'address_label' => 'Kecamatan Harapan (Timur)',
-                'latitude' => -6.9795,
-                'longitude' => 106.0620,
+                'latitude' => -6.1950,
+                'longitude' => 106.8700,
                 'headcount_kk' => 20,
                 'vulnerable_groups' => '2 Balita',
             ]);

@@ -38,6 +38,7 @@ Route::prefix('api')->group(function () {
     Route::middleware('demo.role:COORDINATOR')->group(function () {
         Route::post('/donations/{id}/cancel', [ApiController::class, 'cancelDonation'])->whereNumber('id');
         Route::post('/allocations/run', [ApiController::class, 'runAllocation']);
+        Route::post('/allocations/ask-ai', [ApiController::class, 'askAiAdvisor']);
         Route::post('/allocations/items/{id}/decision', [ApiController::class, 'decideAllocation'])->whereNumber('id');
         Route::post('/reports/draft', [ApiController::class, 'createReportDraft']);
         Route::post('/reports/{id}/publish', [ApiController::class, 'publishReport'])->whereNumber('id');

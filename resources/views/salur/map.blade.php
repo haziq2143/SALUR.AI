@@ -303,7 +303,7 @@
             // Init Leaflet with safe fallback
             if (typeof L !== 'undefined') {
                 try {
-                    mapInstance = L.map('salur-map', { zoomControl: true }).setView([-6.9932, 106.0385], 12);
+                    mapInstance = L.map('salur-map', { zoomControl: true }).setView([-6.2088, 106.8456], 12);
                     const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         maxZoom: 18,
                         attribution: '&copy; OpenStreetMap contributors',

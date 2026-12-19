@@ -11,6 +11,7 @@ use App\Models\InventoryItem;
 use App\Models\Posko;
 use App\Models\TransparencyReport;
 use App\Services\AllocationOrchestratorService;
+use App\Services\AskAiAdvisorService;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
 use App\Services\SmartIntakeParserService;
@@ -27,6 +28,7 @@ class ApiController extends Controller
         private SmartIntakeParserService $parser,
         private AllocationOrchestratorService $orchestrator,
         private TransparencyReportService $reporter,
+        private AskAiAdvisorService $aiAdvisor,
     ) {}
 
     public function bootstrap(Request $request): JsonResponse
@@ -605,6 +607,22 @@ class ApiController extends Controller
         $plan = $this->orchestrator->run($campaign, 'COORDINATOR', 'Koordinator Demo');
 
         return response()->json(['plan' => $plan], 201);
+    }
+
+    public function askAiAdvisor(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'question' => 'required|string|min:3|max:1000',
+        ]);
+
+        $campaign = $this->demoSession->resolveCampaign($request);
+
+        try {
+            $result = $this->aiAdvisor->ask($campaign, $validated['question']);
+            return response()->json($result);
+        } catch (\RuntimeException $e) {
+            return response()->json(['error' => $e->getMessage()], 502);
+        }
     }
 
     public function decideAllocation(Request $request, int $id): JsonResponse

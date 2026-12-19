@@ -19,6 +19,24 @@
 @section('content')
     <x-role-notice :allowed="['COORDINATOR']" :active-role="$activeRole" action-label="menjalankan ulang orkestrasi alokasi AI" />
 
+    @if ($activeRole === 'COORDINATOR')
+        <section class="surface-card p-5 mb-6" id="ask-ai-panel">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-[#111816]">Tanya AI</h2>
+                    <p class="mt-1 text-xs text-[#5F6E69]">Gemini menjawab dari snapshot data tervalidasi. Ia tidak mengubah stok, kas, atau rencana alokasi.</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-[4px] bg-[#EEF1F0] text-[#46544F] text-[11px] font-semibold">Gemini Live</span>
+            </div>
+            <div id="ask-ai-answer" class="hidden mt-4 rounded-[8px] border border-[#DCE5E2] bg-[#F8FAF9] p-4 text-sm whitespace-pre-wrap text-[#46544F]"></div>
+            <p id="ask-ai-snapshot" class="hidden mt-2 text-[11px] text-[#6B7773]"></p>
+            <form id="ask-ai-form" class="mt-4 flex gap-2">
+                <input id="ask-ai-question" type="text" maxlength="1000" required class="field-input flex-1" placeholder="Contoh: posko mana paling prioritas dan kenapa?" />
+                <button id="ask-ai-submit" type="submit" class="btn-hitl shrink-0">Tanya</button>
+            </form>
+        </section>
+    @endif
+
     @if (!$latestPlan)
         <section class="surface-card p-10 text-center space-y-3">
             <x-icon name="cpu" class="w-8 h-8 mx-auto text-[#0F4C45]" />
@@ -155,25 +173,61 @@
                 @endif
             </div>
 
-            {{-- System & Agent Execution Trace Panel --}}
-            <aside class="xl:col-span-4 bg-[#111816] text-[#EEF1F0] rounded-[10px] border border-[#24302C] overflow-hidden">
-                <div class="px-4 py-3 border-b border-[#24302C] flex items-center gap-2">
-                    <x-icon name="terminal" class="w-4 h-4 text-[#6EE7B7]" />
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-white">System &amp; Agent Execution Trace</h2>
+            {{-- User-friendly execution summary --}}
+            <aside class="xl:col-span-4 surface-card overflow-hidden">
+                <div class="px-5 py-4 border-b border-[#E2E7E5]">
+                    <p class="text-xs font-semibold text-[#0F4C45]">Ringkasan proses</p>
+                    <h2 class="mt-1 text-base font-bold text-[#111816]">Bagaimana rencana ini disusun?</h2>
                 </div>
-                <div class="p-4 space-y-2.5 font-mono text-[11px] leading-relaxed max-h-[540px] overflow-y-auto">
-                    @forelse ($traces as $idx => $ev)
-                        <div class="border-l-2 border-[#1B7A6E] pl-3 py-0.5 space-y-0.5">
-                            <p class="text-[#6EE7B7] font-semibold">
-                                {{ is_array($ev) ? ($ev['label'] ?? ('[' . ($ev['step'] ?? 'EVENT') . ']')) : 'LOG' }}
-                            </p>
-                            <p class="text-[#D1DBD8]">
-                                {{ is_array($ev) ? ($ev['detail'] ?? $ev['message'] ?? json_encode($ev)) : $ev }}
+                <div class="p-5 space-y-4 text-sm">
+                    <div class="flex gap-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-xs font-bold text-[#0F4C45]">1</span>
+                        <div>
+                            <p class="font-semibold text-[#111816]">Cek kebutuhan posko</p>
+                            <p class="mt-0.5 text-xs leading-relaxed text-[#5F6E69]">Sistem memeriksa stok, target kebutuhan, dan prioritas yang belum terpenuhi.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-xs font-bold text-[#0F4C45]">2</span>
+                        <div>
+                            <p class="font-semibold text-[#111816]">Cari bantuan yang sudah tersedia</p>
+                            <p class="mt-0.5 text-xs leading-relaxed text-[#5F6E69]">
+                                {{ $redists->count() }} usulan redistribusi barang dari posko lain ditemukan.
                             </p>
                         </div>
-                    @empty
-                        <p class="text-[#94A39E]">Tidak ada jejak eksekusi tersimpan untuk rencana ini.</p>
-                    @endforelse
+                    </div>
+                    <div class="flex gap-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-xs font-bold text-[#0F4C45]">3</span>
+                        <div>
+                            <p class="font-semibold text-[#111816]">Gunakan kas lalu arahkan kekurangan</p>
+                            <p class="mt-0.5 text-xs leading-relaxed text-[#5F6E69]">
+                                {{ $purchases->count() }} usulan belanja tunai dan {{ $redirects->count() + $unfunded->count() }} kebutuhan dialihkan ke donatur atau belum terdanai.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-[8px] border border-[#F0CFA3] bg-[#FFF9EE] p-3">
+                        <p class="text-xs font-semibold text-[#7C4A03]">Menunggu keputusan koordinator</p>
+                        <p class="mt-1 text-xs leading-relaxed text-[#76552B]">Angka di atas masih usulan. Stok dan kas baru berubah setelah persetujuan dan eksekusi.</p>
+                    </div>
+
+                    <details class="rounded-[8px] border border-[#DCE5E2] bg-[#F8FAF9] p-3">
+                        <summary class="cursor-pointer text-xs font-semibold text-[#46544F]">Detail teknis untuk pengembang</summary>
+                        <div class="mt-3 space-y-2.5 font-mono text-[10px] leading-relaxed max-h-[380px] overflow-y-auto">
+                            @forelse ($traces as $ev)
+                                <div class="border-l-2 border-[#9DB6AF] pl-3 py-0.5">
+                                    <p class="font-semibold text-[#0F4C45]">
+                                        {{ is_array($ev) ? ($ev['label'] ?? ('[' . ($ev['step'] ?? 'EVENT') . ']')) : 'LOG' }}
+                                    </p>
+                                    <p class="mt-0.5 text-[#46544F]">
+                                        {{ is_array($ev) ? ($ev['detail'] ?? $ev['message'] ?? json_encode($ev)) : $ev }}
+                                    </p>
+                                </div>
+                            @empty
+                                <p class="text-[#5F6E69]">Tidak ada jejak eksekusi tersimpan untuk rencana ini.</p>
+                            @endforelse
+                        </div>
+                    </details>
                 </div>
             </aside>
         </div>
@@ -182,6 +236,37 @@
 
 @push('scripts')
     <script>
+        const askAiForm = document.getElementById('ask-ai-form');
+        askAiForm?.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const submit = document.getElementById('ask-ai-submit');
+            const question = document.getElementById('ask-ai-question');
+            const answer = document.getElementById('ask-ai-answer');
+            const snapshot = document.getElementById('ask-ai-snapshot');
+            submit.disabled = true;
+            submit.textContent = 'Memikirkan...';
+            answer.classList.add('hidden');
+            snapshot.classList.add('hidden');
+
+            try {
+                const res = await window.SalurApp.apiFetch('/api/allocations/ask-ai', {
+                    method: 'POST',
+                    body: JSON.stringify({ question: question.value }),
+                });
+                answer.textContent = res.answer;
+                answer.classList.remove('hidden');
+                if (res.snapshot_at) {
+                    snapshot.textContent = `Snapshot data: ${new Date(res.snapshot_at).toLocaleString('id-ID')}`;
+                    snapshot.classList.remove('hidden');
+                }
+            } catch (err) {
+                window.SalurApp.showToast(err.message, 'error');
+            } finally {
+                submit.disabled = false;
+                submit.textContent = 'Tanya';
+            }
+        });
+
         const runAlloc = async (btn) => {
             btn.disabled = true;
             const prev = btn.innerHTML;

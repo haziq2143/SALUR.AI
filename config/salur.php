@@ -3,7 +3,7 @@
 return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY', ''),
-        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'timeout_seconds' => 4,
     ],
 
@@ -14,11 +14,11 @@ return [
         'default_critical_threshold' => 0.40,
         'default_surplus_threshold' => 1.20,
         'preset_locations' => [
-            ['label' => 'Pusat Kota (Cendana)', 'latitude' => -6.9932, 'longitude' => 106.0385],
-            ['label' => 'Kecamatan Sukamaju (Barat)', 'latitude' => -7.0085, 'longitude' => 106.0110],
-            ['label' => 'Kecamatan Harapan (Timur)', 'latitude' => -6.9795, 'longitude' => 106.0620],
-            ['label' => 'Desa Cibodas (Utara)', 'latitude' => -6.9610, 'longitude' => 106.0320],
-            ['label' => 'Kampung Pesisir (Selatan)', 'latitude' => -7.0260, 'longitude' => 106.0460],
+            ['label' => 'Pusat Kota (Cendana)', 'latitude' => -6.2088, 'longitude' => 106.8456],
+            ['label' => 'Kecamatan Sukamaju (Barat)', 'latitude' => -6.2250, 'longitude' => 106.8250],
+            ['label' => 'Kecamatan Harapan (Timur)', 'latitude' => -6.1950, 'longitude' => 106.8700],
+            ['label' => 'Desa Cibodas (Utara)', 'latitude' => -6.1750, 'longitude' => 106.8450],
+            ['label' => 'Kampung Pesisir (Selatan)', 'latitude' => -6.2450, 'longitude' => 106.8500],
         ],
     ],
 
