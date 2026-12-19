@@ -29,14 +29,57 @@
         .phone-shell.is-active { filter:drop-shadow(34px 44px 28px rgba(23,19,14,.30)); }
         @keyframes phone-float { 0%,100% { margin-top:0 } 50% { margin-top:-10px } }
         .phone-shell { animation:phone-float 4.8s ease-in-out infinite; }
-        .scroll-phone-clone { pointer-events:none; z-index:60; will-change:left,top,transform,opacity; }
-        .scroll-phone-clone.in-dock {
-            position:absolute !important;
-            left:50% !important;
-            top:50% !important;
-            transform:translate(-50%,-50%) scale(.72) rotate(-4deg) !important;
-        }
         #phone-dock { perspective:1200px; }
+        .dock-phone { left:50%; top:48%; width:210px; transform:translate(-50%,-50%) rotateY(-14deg) rotateX(3deg) rotateZ(2deg); transform-style:preserve-3d; filter:drop-shadow(22px 32px 22px rgba(23,19,14,.28)); animation:phone-float 5s ease-in-out infinite; }
+        .story-diorama { perspective:900px; transform-style:preserve-3d; }
+        .story-grid {
+            position:absolute; inset:11% 5% 8%;
+            transform:rotateX(58deg) rotateZ(-24deg);
+            transform-style:preserve-3d;
+            border-radius:28px;
+            background:
+                linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px),
+                linear-gradient(rgba(255,255,255,.10) 1px,transparent 1px),
+                linear-gradient(135deg,#315d55,#1b3b37);
+            background-size:38px 38px,38px 38px,100% 100%;
+            box-shadow:0 55px 90px rgba(0,0,0,.45);
+        }
+        .story-road {
+            position:absolute; left:-5%; right:-5%; top:48%; height:18%;
+            transform:translateZ(8px);
+            background:#c9c1ad;
+            clip-path:polygon(0 44%,100% 0,100% 78%,0 100%);
+            border-top:3px solid rgba(255,255,255,.28);
+            border-bottom:3px solid rgba(23,19,14,.25);
+        }
+        .story-road::after {
+            content:'';
+            position:absolute; left:8%; right:8%; top:48%;
+            border-top:3px dashed rgba(255,255,255,.75);
+        }
+        .disaster-zone {
+            position:absolute; right:-2%; bottom:4%; width:38%; height:28%;
+            transform:translateZ(16px);
+            border-radius:45% 55% 36% 64%;
+            background:rgba(73,166,188,.78);
+            box-shadow:inset 0 12px 28px rgba(255,255,255,.18),0 12px 30px rgba(36,110,133,.35);
+        }
+        .disaster-house { position:absolute; width:54px; height:38px; background:#d9b879; transform:translateZ(22px) skewY(-8deg); box-shadow:10px 14px 18px rgba(0,0,0,.28); }
+        .disaster-house::before { content:''; position:absolute; left:-8px; top:-19px; width:70px; height:24px; background:#a84434; clip-path:polygon(50% 0,100% 100%,0 100%); }
+        .rescue-truck {
+            position:absolute; left:-22%; top:48%; width:150px; height:76px;
+            transform:translateZ(55px) rotateZ(-8deg);
+            transform-style:preserve-3d;
+            will-change:left,transform;
+            filter:drop-shadow(12px 18px 10px rgba(0,0,0,.38));
+        }
+        .truck-cabin { position:absolute; right:0; bottom:0; width:60px; height:58px; border-radius:8px 14px 5px 5px; background:#e3ede9; border:3px solid #173c38; }
+        .truck-cabin::before { content:''; position:absolute; left:8px; top:8px; width:38px; height:22px; border-radius:5px; background:#69aebb; border:2px solid #173c38; }
+        .truck-box { position:absolute; left:0; bottom:0; width:94px; height:62px; border-radius:6px; background:#f4c95d; border:3px solid #173c38; }
+        .truck-box::after { content:'SALUR'; position:absolute; left:24px; top:20px; color:#173c38; font-size:13px; font-weight:900; letter-spacing:.12em; }
+        .truck-wheel { position:absolute; bottom:-10px; width:28px; height:28px; border-radius:50%; background:#17130e; border:5px solid #6f726e; }
+        .truck-wheel.left { left:18px; } .truck-wheel.right { right:8px; }
+        .truck-light { position:absolute; right:-3px; bottom:14px; width:8px; height:8px; border-radius:50%; background:#fff; box-shadow:0 0 16px #fff; }
         .scene-progress { transform-origin:left center; }
         .reveal { opacity:0; transform:translateY(28px); transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1); }
         .reveal.is-visible { opacity:1; transform:none; }
@@ -131,19 +174,21 @@
                         <h2 id="story-title" class="mt-5 text-5xl font-bold leading-[0.95] tracking-[-0.04em] sm:text-6xl">Tahu mana yang kurang.</h2>
                         <p id="story-copy" class="mt-6 max-w-md text-base leading-relaxed text-white/65">Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.</p>
                     </div>
-                    <div class="relative h-[430px] sm:h-[560px]">
-                        <div id="story-orbit" class="absolute inset-[8%] rounded-[28px] border border-white/25 bg-[#10231f]/55 backdrop-blur-md shadow-[0_30px_90px_rgba(0,0,0,.38)]"></div>
-                        <div id="story-map" class="absolute left-1/2 top-1/2 h-[300px] w-[82%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[24px] bg-[#e9eee9]/95 text-[#17130e] shadow-[0_35px_90px_rgba(0,0,0,.35)] sm:h-[390px] sm:w-[78%]">
-                            <div class="absolute inset-0 opacity-70 bg-[linear-gradient(35deg,transparent_49%,rgba(23,19,14,.12)_50%,transparent_51%),linear-gradient(125deg,transparent_49%,rgba(23,19,14,.10)_50%,transparent_51%)] bg-[length:54px_54px]"></div>
-                            <div class="absolute left-[18%] top-[24%] h-4 w-4 rounded-full bg-[#f4c95d] shadow-[0_0_0_8px_rgba(244,201,93,.28)]"></div>
-                            <div class="absolute right-[18%] top-[38%] h-4 w-4 rounded-full bg-[#1557d6] shadow-[0_0_0_8px_rgba(21,87,214,.18)]"></div>
-                            <div class="absolute bottom-[20%] left-[42%] h-4 w-4 rounded-full bg-[#0f7b65] shadow-[0_0_0_8px_rgba(15,123,101,.16)]"></div>
-                            <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M23 28 C43 15 58 41 79 41" stroke="#1557d6" stroke-opacity=".8" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M79 41 C64 65 48 68 46 78" stroke="#1557d6" stroke-opacity=".8" stroke-width="1.2" stroke-dasharray="3 3"/></svg>
-                            <div class="absolute bottom-4 left-4 right-4 rounded-[14px] bg-white/90 p-3 backdrop-blur">
-                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1557d6]">Peta bantuan</p>
-                                <p class="mt-1 text-sm font-bold">Redistribusi &amp; kebutuhan posko</p>
+                    <div id="story-diorama" class="story-diorama relative h-[430px] sm:h-[560px]">
+                        <div class="story-grid">
+                            <div class="story-road"></div>
+                            <div class="disaster-zone"></div>
+                            <div class="disaster-house left-[16%] top-[19%]"></div>
+                            <div class="disaster-house left-[29%] top-[12%] scale-75"></div>
+                            <div id="rescue-truck" class="rescue-truck">
+                                <div class="truck-box"></div>
+                                <div class="truck-cabin"></div>
+                                <div class="truck-wheel left"></div>
+                                <div class="truck-wheel right"></div>
+                                <div class="truck-light"></div>
                             </div>
                         </div>
+                        <div class="absolute bottom-4 right-4 rounded-full border border-white/25 bg-[#17130e]/70 px-4 py-2 text-[10px] font-bold uppercase tracking-[.18em] backdrop-blur">Scroll untuk bergerak</div>
                     </div>
                 </div>
             </div>
@@ -155,6 +200,21 @@
             <div class="reveal grid items-center gap-10 md:grid-cols-[45%_55%]">
                 <div id="phone-dock" class="relative min-h-[620px] overflow-hidden rounded-[28px] bg-[#e9ece7]">
                     <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,#fff_0%,#edf0ec_58%,#d7ddd7_100%)]"></div>
+                    <div class="dock-phone absolute rounded-[34px] border-[6px] border-[#17130e] bg-white p-2">
+                        <div class="relative h-[410px] w-[205px] overflow-hidden rounded-[26px] bg-[#f4f7f6] p-4">
+                            <div class="mx-auto h-4 w-20 rounded-full bg-[#17130e]"></div>
+                            <p class="mt-5 text-[9px] font-bold uppercase tracking-[.18em] text-[#1557d6]">Kebutuhan posko</p>
+                            <p class="mt-1 text-lg font-bold leading-tight">Semua bantuan dalam satu layar</p>
+                            <div class="mt-5 rounded-[16px] bg-[#1557d6] p-3 text-white">
+                                <p class="text-[9px] opacity-70">Redistribusi</p>
+                                <p class="mt-1 text-sm font-bold">3 posko terhubung</p>
+                            </div>
+                            <div class="absolute bottom-0 inset-x-0 h-24 rounded-t-[22px] bg-[#0f4c45] p-4 text-white">
+                                <p class="text-[9px] opacity-70">Status hari ini</p>
+                                <p class="mt-1 text-sm font-bold">Siap ditinjau koordinator</p>
+                            </div>
+                        </div>
+                    </div>
                     <p class="absolute bottom-5 left-0 right-0 text-center text-xs font-bold uppercase tracking-[0.18em] text-[#686158]">SALUR.AI di tangan pengguna</p>
                 </div>
                 <div>
@@ -181,94 +241,12 @@
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const story = document.getElementById('cerita');
     const progress = document.getElementById('story-progress');
-    const map = document.getElementById('story-map');
-    const orbit = document.getElementById('story-orbit');
     const title = document.getElementById('story-title');
     const copy = document.getElementById('story-copy');
     const heroDevice = document.getElementById('hero-device');
     const phone = heroDevice?.querySelector('.phone-shell');
-    const landingShell = document.querySelector('.landing-shell');
-    const phoneDock = document.getElementById('phone-dock');
-    let scrollPhone = null;
-    let phoneDocked = false;
-
-    if (phone && landingShell) {
-        scrollPhone = phone.cloneNode(true);
-        scrollPhone.classList.remove('phone-shell', 'is-active');
-        scrollPhone.classList.add('scroll-phone-clone');
-        scrollPhone.style.position = 'fixed';
-        scrollPhone.style.width = `${phone.getBoundingClientRect().width || 280}px`;
-        scrollPhone.style.left = '-1000px';
-        scrollPhone.style.top = '-1000px';
-        scrollPhone.style.opacity = '0';
-        scrollPhone.style.animation = 'none';
-        scrollPhone.style.marginTop = '0';
-        scrollPhone.style.transform = 'translate(-50%, -50%) rotate(-8deg)';
-        landingShell.appendChild(scrollPhone);
-    }
-
-    const updatePhoneHandoff = () => {
-        if (!phone || !scrollPhone || !heroDevice || !phoneDock) return;
-
-        const heroRect = heroDevice.getBoundingClientRect();
-        const originalPhoneRect = phone.getBoundingClientRect();
-        const dockRect = phoneDock.getBoundingClientRect();
-
-        if (heroRect.bottom > window.innerHeight * .72) {
-            phone.style.opacity = '1';
-            if (phoneDocked) {
-                phoneDock.removeChild(scrollPhone);
-                landingShell.appendChild(scrollPhone);
-                phoneDocked = false;
-            }
-            scrollPhone.style.opacity = '0';
-            scrollPhone.style.position = 'fixed';
-            scrollPhone.style.left = '-1000px';
-            scrollPhone.style.top = '-1000px';
-            return;
-        }
-
-        phone.style.opacity = '0';
-
-        if (dockRect.top < window.innerHeight * .72 && dockRect.bottom > 0) {
-            if (!phoneDocked) {
-                phoneDock.appendChild(scrollPhone);
-                phoneDocked = true;
-            }
-            scrollPhone.style.opacity = '1';
-            scrollPhone.classList.add('in-dock');
-            return;
-        }
-
-        if (phoneDocked) {
-            phoneDock.removeChild(scrollPhone);
-            landingShell.appendChild(scrollPhone);
-            phoneDocked = false;
-        }
-
-        const heroAbsBottom = heroRect.bottom + window.scrollY;
-        const dockAbsTop = dockRect.top + window.scrollY;
-        const start = heroAbsBottom - window.innerHeight * .2;
-        const end = dockAbsTop - window.innerHeight * .55;
-        const p = Math.max(0, Math.min(1, (window.scrollY - start) / Math.max(end - start, 1)));
-
-        scrollPhone.style.position = 'fixed';
-        scrollPhone.style.opacity = `${Math.min(1, p * 3)}`;
-        scrollPhone.classList.remove('in-dock');
-        const startX = heroRect.right > 0
-            ? originalPhoneRect.left + originalPhoneRect.width / 2
-            : window.innerWidth * .75;
-        const startY = heroRect.bottom > 0
-            ? originalPhoneRect.top + originalPhoneRect.height / 2
-            : window.innerHeight * .82;
-        const endX = dockRect.left + dockRect.width / 2;
-        const endY = window.innerHeight * .55;
-        const x = startX + (endX - startX) * p;
-        const y = startY + (endY - startY) * p;
-        scrollPhone.style.left = `${x}px`;
-        scrollPhone.style.top = `${y}px`;
-        scrollPhone.style.transform = `translate(-50%, -50%) scale(${1 - p * .28}) rotate(${-8 + p * 4}deg)`;
-    };
+    const truck = document.getElementById('rescue-truck');
+    const diorama = document.getElementById('story-diorama');
 
     const setStory = () => {
         if (!story || reduceMotion) return;
@@ -276,8 +254,9 @@
         const travel = story.offsetHeight - window.innerHeight;
         const p = Math.max(0, Math.min(1, -rect.top / Math.max(travel, 1)));
         progress.style.transform = `scaleX(${p})`;
-        map.style.transform = `translate(-50%, -50%) scale(${0.94 + p * 0.06})`;
-        orbit.style.transform = `scale(${1 - p * 0.04})`;
+        if (truck) truck.style.left = `${-22 + p * 118}%`;
+        if (diorama) diorama.style.setProperty('--scene-p', p);
+        if (truck) truck.style.transform = `translateZ(55px) rotateZ(${-8 + p * 3}deg)`;
         if (p < .34) {
             title.textContent = 'Tahu mana yang kurang.';
             copy.textContent = 'Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.';
@@ -328,7 +307,7 @@
     const onScroll = () => {
         if (ticking) return;
         ticking = true;
-        requestAnimationFrame(() => { setStory(); setHero(); updatePhoneHandoff(); ticking=false; });
+        requestAnimationFrame(() => { setStory(); setHero(); ticking=false; });
     };
     window.addEventListener('scroll', onScroll, {passive:true});
     window.addEventListener('resize', onScroll);
