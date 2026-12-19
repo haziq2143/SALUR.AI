@@ -461,6 +461,12 @@
 .salur-pin-wrapper {
     background: transparent !important;
     border: none !important;
+    pointer-events: none !important;
+}
+
+.salur-pin-stack {
+    pointer-events: auto;
+    cursor: pointer;
 }
 
 .salur-pin {
