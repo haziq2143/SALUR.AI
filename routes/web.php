@@ -24,6 +24,7 @@ Route::prefix('api')->group(function () {
     Route::post('/demo/reset', [ApiController::class, 'resetDemo']);
     Route::post('/demo/role', [ApiController::class, 'switchRole']);
     Route::get('/public/overview', [ApiController::class, 'publicOverview']);
+    Route::get('/map/live', [ApiController::class, 'mapLive']);
 
     Route::middleware('demo.role:VOLUNTEER,COORDINATOR')->group(function () {
         Route::get('/internal/state', [ApiController::class, 'internalState']);
