@@ -797,24 +797,43 @@
     }
 }
 
-/* Mobile Bottom Navigation: 03 Expand Pill */
+/* Mobile Bottom Navigation: 5-tab bar raised above system navigation */
+.salur-mobile-bottom-offset {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+@media (max-width: 1023.98px) {
+    .salur-mobile-safe-pb {
+        padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .salur-mobile-toast-offset {
+        bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 .salur-mob-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 18px;
     color: #46544F;
     background-color: transparent;
-    padding: 0 14px;
-    gap: 0;
-    flex: 0 0 auto;
+    -webkit-tap-highlight-color: transparent;
     transition:
-        background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
-        color 200ms ease,
-        padding 320ms cubic-bezier(0.34, 1.32, 0.64, 1),
-        gap 320ms cubic-bezier(0.34, 1.32, 0.64, 1),
-        box-shadow 260ms ease,
-        transform 180ms ease;
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease,
+        transform 140ms ease;
 }
 
 .salur-mob-tab:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
 }
 
 .salur-mob-tab:not(.is-active):hover {
@@ -822,39 +841,34 @@
     background-color: #EEF1F0;
 }
 
+.salur-mob-tab:not(.is-active)[aria-expanded="true"] {
+    color: #0F4C45;
+    background-color: #ECF6F4;
+}
+
 .salur-mob-tab .salur-mob-label {
-    max-width: 0;
-    opacity: 0;
+    display: block;
+    width: 100%;
     overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13px;
+    text-align: center;
+    font-size: clamp(9px, 2.55vw, 11px);
+    line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.01em;
-    transform: translateX(-4px);
-    transition:
-        max-width 320ms cubic-bezier(0.34, 1.32, 0.64, 1),
-        opacity 200ms ease,
-        transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .salur-mob-tab.is-active {
     background-color: #0F4C45;
     color: #FFFFFF;
-    padding: 0 18px;
-    gap: 8px;
-    box-shadow: 0 4px 14px rgba(15, 76, 69, 0.32);
-}
-
-.salur-mob-tab.is-active .salur-mob-label {
-    max-width: 96px;
-    opacity: 1;
-    transform: translateX(0);
+    box-shadow: 0 4px 14px rgba(15, 76, 69, 0.28);
 }
 
 .salur-mob-tab .salur-mob-badge {
     position: absolute;
-    top: -6px;
-    right: -8px;
+    top: -7px;
+    right: -9px;
     border: 1.5px solid #FFFFFF;
 }
 

@@ -142,6 +142,22 @@ class AuthFlowTest extends TestCase
             ->assertDontSee('action="'.route('logout').'"', false);
     }
 
+    public function test_app_navigation_uses_dashboard_instead_of_landing_page(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('<title>Dashboard | SALUR.AI</title>', false)
+            ->assertSee('href="'.route('dashboard').'"', false)
+            ->assertSee('data-tab-id="dashboard"', false)
+            ->assertSee('data-tab-id="laporan"', false)
+            ->assertSee('id="mobile-menu-toggle"', false)
+            ->assertSee('Lainnya')
+            ->assertDontSee('href="'.route('home').'"', false)
+            ->assertDontSee('Dasbor Operasional');
+    }
+
     public function test_landing_shows_logout_control_for_authenticated_users(): void
     {
         $this->get(route('home'))

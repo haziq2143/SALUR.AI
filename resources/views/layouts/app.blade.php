@@ -53,13 +53,12 @@
 
     @php
         $publicNav = [
-            ['id' => 'home', 'label' => 'Beranda', 'href' => route('home'), 'icon' => 'home'],
             ['id' => 'portal', 'label' => 'Portal Donatur', 'href' => route('portal'), 'icon' => 'heart'],
             ['id' => 'peta', 'label' => 'Peta Posko', 'href' => route('peta'), 'icon' => 'map-pin'],
             ['id' => 'laporan', 'label' => 'Laporan Publik', 'href' => route('laporan'), 'icon' => 'lock'],
         ];
         $opsNav = [
-            ['id' => 'dashboard', 'label' => 'Dasbor Operasional', 'href' => route('dashboard'), 'icon' => 'layout-grid'],
+            ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
             ['id' => 'intake', 'label' => 'Input & Parsing', 'href' => route('intake'), 'icon' => 'inbox'],
             ['id' => 'inventaris', 'label' => 'Inventaris Matriks', 'href' => route('inventaris'), 'icon' => 'database'],
             ['id' => 'alokasi', 'label' => 'Saran AI Alokasi', 'href' => route('alokasi'), 'icon' => 'cpu'],
@@ -75,7 +74,7 @@
         @if (($activeNav ?? '') !== 'landing')
         <aside id="desktop-sidebar" class="no-print hidden lg:flex lg:flex-col shrink-0 bg-white border-r border-[#E2E7E5] relative z-20">
             <div class="salur-sidebar-header px-4 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
-                <a href="{{ route('dashboard') }}" class="inline-flex min-w-0" title="SALUR.AI: Dasbor Operasional">
+                <a href="{{ route('dashboard') }}" class="inline-flex min-w-0" title="SALUR.AI: Dashboard">
                     <x-brand-logo />
                 </a>
                 <button type="button"
@@ -195,18 +194,10 @@
         <div class="flex-1 flex flex-col min-w-0">
             {{-- Mobile Header --}}
             @if (($activeNav ?? '') !== 'landing')
-            <header class="no-print lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center justify-between">
-                <a href="{{ route('dashboard') }}" class="inline-flex">
+            <header class="no-print lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center">
+                <a href="{{ route('dashboard') }}" class="inline-flex" aria-label="SALUR.AI Dashboard">
                     <x-brand-logo size="sm" :show-subtitle="false" />
                 </a>
-                <button type="button"
-                        id="mobile-menu-toggle"
-                        aria-label="Buka menu navigasi"
-                        aria-expanded="false"
-                        aria-controls="mobile-nav-drawer"
-                        class="inline-flex items-center justify-center w-11 h-11 rounded-[8px] border border-[#E2E7E5] text-[#111816]">
-                    <x-icon name="menu" class="w-5 h-5" />
-                </button>
             </header>
             @endif
 
@@ -224,7 +215,7 @@
             @endif
 
             {{-- Page content --}}
-            <main id="main-content" class="flex-1 {{ ($activeNav ?? '') === 'landing' ? '' : 'px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-8' }} min-w-0">
+            <main id="main-content" class="flex-1 {{ ($activeNav ?? '') === 'landing' ? '' : 'px-4 sm:px-6 lg:px-8 py-5 salur-mobile-safe-pb lg:pb-8' }} min-w-0">
                 @if (($activeNav ?? '') !== 'landing')
                 <div class="lg:hidden mb-4">
                     <p class="text-xs font-medium text-[#5F6E69]">{{ $campaign->title ?? 'Kampanye Simulasi' }}</p>
@@ -244,11 +235,11 @@
             </main>
 
             @if (($activeNav ?? '') !== 'landing')
-            <footer class="border-t border-[#E2E7E5] bg-white px-4 sm:px-8 py-4 pb-24 lg:pb-4 text-xs text-[#5F6E69]">
+            <footer class="border-t border-[#E2E7E5] bg-white px-4 sm:px-8 py-4 salur-mobile-safe-pb lg:pb-4 text-xs text-[#5F6E69]">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p>SALUR.AI (PADECO 2026, Tema 01: Produktivitas &amp; Bisnis Sosial). Seluruh angka dan laporan di sesi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.</p>
                     <div class="flex items-center gap-4">
-                        <a href="{{ route('home') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Beranda</a>
+                        <a href="{{ route('dashboard') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Dashboard</a>
                         <a href="{{ route('portal') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Portal Donatur</a>
                         <a href="{{ route('peta') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Peta Posko</a>
                         <a href="{{ route('laporan') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Laporan Publik</a>
@@ -259,19 +250,20 @@
         </div>
     </div>
 
-    {{-- Mobile Bottom Navigation: 03 Expand Pill (matches navigasimobile.mp4, stays above Leaflet) --}}
+    {{-- Mobile Bottom Navigation: 5 primary destinations + menu drawer toggle --}}
     @if (($activeNav ?? '') !== 'landing')
-    <div class="no-print lg:hidden fixed bottom-0 inset-x-0 z-[1050] pointer-events-none px-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
+    <div class="no-print lg:hidden salur-mobile-bottom-offset fixed bottom-0 inset-x-0 z-[1050] pointer-events-none px-3">
         <nav id="mobile-expand-nav"
              aria-label="Navigasi bawah seluler"
-             class="pointer-events-auto relative mx-auto max-w-md bg-white/95 backdrop-blur-md border border-[#DCE3E0] rounded-full shadow-[0_10px_28px_rgba(17,24,22,0.14)] p-1.5 flex items-center justify-between gap-1">
+             class="pointer-events-auto relative mx-auto max-w-md bg-white/95 backdrop-blur-md border border-[#DCE3E0] rounded-full shadow-[0_10px_28px_rgba(17,24,22,0.14)] p-1.5 grid grid-cols-5 items-stretch gap-1">
             @php
                 $mobileQuick = [
-                    ['id' => 'portal', 'label' => 'Portal', 'href' => route('portal'), 'icon' => 'home'],
+                    ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
                     ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
                     ['id' => 'approval', 'label' => 'Approval', 'href' => route('approval'), 'icon' => 'shield-check', 'badge' => $pendingApprovalCount ?? 0],
                     ['id' => 'laporan', 'label' => 'Laporan', 'href' => route('laporan'), 'icon' => 'lock'],
                 ];
+                $isMoreActive = $currentNav !== '' && ! in_array($currentNav, array_column($mobileQuick, 'id'), true);
             @endphp
             @foreach ($mobileQuick as $idx => $m)
                 @php $isActive = $currentNav === $m['id']; @endphp
@@ -279,9 +271,9 @@
                    data-tab-id="{{ $m['id'] }}"
                    data-tab-idx="{{ $idx }}"
                    aria-label="{{ $m['label'] }}"
-                   class="salur-mob-tab relative inline-flex items-center justify-center rounded-full min-h-[44px] {{ $isActive ? 'is-active' : '' }}"
+                   class="salur-mob-tab relative {{ $isActive ? 'is-active' : '' }}"
                    @if($isActive) aria-current="page" @endif>
-                    <span class="relative inline-flex items-center justify-center shrink-0">
+                    <span class="salur-mob-icon relative inline-flex items-center justify-center shrink-0">
                         <x-icon :name="$m['icon']" class="w-5 h-5" />
                         @if (!empty($m['badge']) && $m['badge'] > 0)
                             <span class="salur-mob-badge inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-[#C2410C] text-white text-[10px] font-bold tabular-nums">
@@ -292,6 +284,17 @@
                     <span class="salur-mob-label">{{ $m['label'] }}</span>
                 </a>
             @endforeach
+            <button type="button"
+                    id="mobile-menu-toggle"
+                    aria-label="Buka menu navigasi lainnya"
+                    aria-expanded="false"
+                    aria-controls="mobile-nav-drawer"
+                    class="salur-mob-tab relative {{ $isMoreActive ? 'is-active' : '' }}">
+                <span class="salur-mob-icon relative inline-flex items-center justify-center shrink-0">
+                    <x-icon name="menu" class="w-5 h-5" />
+                </span>
+                <span class="salur-mob-label">Lainnya</span>
+            </button>
         </nav>
     </div>
     @endif
@@ -373,7 +376,7 @@
     </div>
 
     {{-- Toast Notification Container --}}
-    <div id="toast-container" class="pointer-events-none fixed bottom-20 lg:bottom-6 right-4 z-[1400] flex flex-col gap-2" aria-live="polite"></div>
+    <div id="toast-container" class="pointer-events-none fixed {{ ($activeNav ?? '') === 'landing' ? 'bottom-20' : 'salur-mobile-toast-offset' }} lg:bottom-6 right-4 z-[1400] flex flex-col gap-2" aria-live="polite"></div>
 
     @stack('scripts')
 </body>

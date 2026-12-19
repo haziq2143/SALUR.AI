@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Dasbor Operasional')
-@section('page_title', 'Dasbor Operasional')
+@section('title', 'Dashboard')
+@section('page_title', 'Dashboard')
 
 @section('header_actions')
     <a href="{{ route('intake') }}" class="btn-secondary">

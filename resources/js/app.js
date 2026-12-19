@@ -246,20 +246,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Mobile Bottom Nav: 03 Expand Pill smooth transition across taps & page loads
+    // Mobile Bottom Nav: preserve active-tab transition across taps & page loads
     const mobNav = document.getElementById('mobile-expand-nav');
     if (mobNav) {
-        const tabs = Array.from(mobNav.querySelectorAll('.salur-mob-tab'));
-        const activeTab = mobNav.querySelector('.salur-mob-tab.is-active');
+        const linkTabs = Array.from(mobNav.querySelectorAll('a.salur-mob-tab[data-tab-id]'));
+        const activeTab = linkTabs.find((tab) => tab.classList.contains('is-active')) ?? null;
 
-        // Animate expansion smoothly from previous tab on multi-page navigation
+        // Animate active state from previous tab on multi-page navigation
         let prevTabId = null;
         try {
             prevTabId = window.sessionStorage.getItem('salur_mob_prev_tab');
         } catch {}
 
         if (activeTab && prevTabId && prevTabId !== activeTab.dataset.tabId) {
-            const prevTab = tabs.find((t) => t.dataset.tabId === prevTabId);
+            const prevTab = linkTabs.find((t) => t.dataset.tabId === prevTabId);
             if (prevTab) {
                 activeTab.classList.remove('is-active');
                 prevTab.classList.add('is-active');
@@ -276,11 +276,11 @@ document.addEventListener('DOMContentLoaded', () => {
             try { window.sessionStorage.setItem('salur_mob_prev_tab', activeTab.dataset.tabId); } catch {}
         }
 
-        // Optimistically flip pill immediately on tap before browser loads next page
-        tabs.forEach((tab) => {
+        // Optimistically switch active tab on tap before browser loads next page
+        linkTabs.forEach((tab) => {
             tab.addEventListener('click', () => {
                 if (tab.classList.contains('is-active')) return;
-                tabs.forEach((t) => t.classList.remove('is-active'));
+                mobNav.querySelectorAll('.salur-mob-tab.is-active').forEach((t) => t.classList.remove('is-active'));
                 tab.classList.add('is-active');
             });
         });
@@ -295,10 +295,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const closeDrawer = () => {
         if (!drawer || !backdrop) return;
+        const wasOpen = !drawer.classList.contains('hidden');
         drawer.classList.remove('is-open');
         backdrop.classList.remove('is-open');
         drawer.setAttribute('aria-hidden', 'true');
         drawerBtn?.setAttribute('aria-expanded', 'false');
+        if (wasOpen && drawer.contains(document.activeElement)) {
+            drawerBtn?.focus({ preventScroll: true });
+        }
         window.clearTimeout(drawerHideTimer);
         drawerHideTimer = window.setTimeout(() => {
             drawer.classList.add('hidden');

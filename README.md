@@ -34,7 +34,7 @@ SALUR.AI memisahkan **kalkulasi deterministik** dari **sintesis bahasa oleh LLM*
 ## 10 Halaman Utama (P0)
 1. `/` - Portal Panduan Donatur (`DONOR_REDIRECT`, peringatan surplus anti-penumpukan)
 2. `/peta` - Peta Sebaran Posko (Leaflet + Mode Daftar fallback, inspektor posko, garis relasi redistribusi)
-3. `/dashboard` - Dasbor Operasional (KPI posko kritis, surplus, kas bebas reservasi, jejak audit)
+3. `/dashboard` - Dashboard (KPI posko kritis, surplus, kas bebas reservasi, jejak audit)
 4. `/intake` - Input & Smart Parsing (teks bebas, form konfirmasi, `+ Tambah ke Katalog`)
 5. `/inventaris` - Inventaris Matriks Surplus-Defisit (edit target & harga estimasi oleh Koordinator)
 6. `/alokasi` - Saran AI Alokasi & Redistribusi + panel `System & Agent Execution Trace`
