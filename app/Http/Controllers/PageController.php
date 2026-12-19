@@ -227,9 +227,16 @@ class PageController extends Controller
             ->with(['items.targetPosko', 'items.sourcePosko', 'items.catalogItem'])
             ->latest('id')
             ->first();
+        $poskoContext = null;
+        if ($request->filled('posko_id')) {
+            $poskoContext = $data['campaign']->poskos()
+                ->whereKey((int) $request->query('posko_id'))
+                ->first();
+        }
 
         return view('salur.alokasi', array_merge($data, [
             'latestPlan' => $latestPlan,
+            'poskoContext' => $poskoContext,
         ]));
     }
 

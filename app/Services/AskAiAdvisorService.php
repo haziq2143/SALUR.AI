@@ -9,7 +9,7 @@ class AskAiAdvisorService
 {
     public function __construct(private LogisticsCalculator $calc) {}
 
-    public function ask(Campaign $campaign, string $question): array
+    public function ask(Campaign $campaign, string $question, ?int $poskoId = null): array
     {
         $apiKey = (string) config('salur.gemini.api_key');
         if ($apiKey === '') {
@@ -17,12 +17,18 @@ class AskAiAdvisorService
         }
 
         $campaign->refresh();
-        $snapshot = $this->buildSnapshot($campaign);
+        $snapshot = $this->buildSnapshot($campaign, $poskoId);
+        $contextNote = $snapshot['context_posko']
+            ? 'Konteks percakapan dibatasi pada posko ' . $snapshot['context_posko']['name'] . '. '
+            : 'Gunakan konteks kampanye secara keseluruhan. ';
         $prompt = "Kamu adalah asisten analisis logistik untuk aplikasi bencana demo. "
+            . $contextNote
             . "Jawab hanya berdasarkan JSON SNAPSHOT berikut. Jangan mengarang posko, item, angka, atau stok. "
             . "Jika data tidak cukup, katakan tidak dapat disimpulkan. "
             . "Pisahkan fakta dari rekomendasi. Jangan menyarankan mutasi database atau eksekusi langsung; "
             . "alokasi yang kamu jelaskan tetap memerlukan approval manusia. "
+            . "Cantumkan referensi angka singkat dalam teks, misalnya '(Posko Sukamaju: 45 KK, gap Obat Dasar 13)' "
+            . "hanya menggunakan angka yang ada di snapshot. "
             . "Kembalikan JSON dengan tiga field string: \"fakta\", \"rekomendasi\", dan \"batasan\". "
             . "Jawab ringkas dalam Bahasa Indonesia.\n"
             . "SNAPSHOT=" . json_encode($snapshot, JSON_UNESCAPED_UNICODE)
@@ -77,11 +83,15 @@ class AskAiAdvisorService
         ];
     }
 
-    private function buildSnapshot(Campaign $campaign): array
+    private function buildSnapshot(Campaign $campaign, ?int $poskoId = null): array
     {
-        $poskos = $campaign->poskos()
+        $poskoQuery = $campaign->poskos()
             ->with('inventoryItems.catalogItem')
-            ->orderBy('id')
+            ->orderBy('id');
+        if ($poskoId !== null) {
+            $poskoQuery->whereKey($poskoId);
+        }
+        $poskos = $poskoQuery
             ->get()
             ->map(function ($posko) use ($campaign) {
                 $items = $posko->inventoryItems->map(function ($inv) use ($campaign) {
@@ -95,13 +105,15 @@ class AskAiAdvisorService
                         'surplus_transferable' => $metrics['max_transferable'],
                     ];
                 })->values()->all();
-
                 return [
                     'name' => $posko->name,
                     'headcount_kk' => $posko->headcount_kk,
                     'items' => $items,
                 ];
             })->values()->all();
+        $contextPosko = count($poskos) === 1
+            ? ['name' => $poskos[0]['name']]
+            : null;
 
         $latestPlan = $campaign->allocationPlans()->latest('id')->with(['items.sourcePosko', 'items.targetPosko', 'items.catalogItem'])->first();
         $planItems = $latestPlan ? $latestPlan->items->map(fn ($item) => [
@@ -120,6 +132,7 @@ class AskAiAdvisorService
             'cash_balance' => $campaign->cash_balance,
             'reserved_cash' => $campaign->reserved_cash,
             'available_cash' => max(0, $campaign->cash_balance - $campaign->reserved_cash),
+            'context_posko' => $contextPosko,
             'poskos' => $poskos,
             'latest_plan' => [
                 'code' => $latestPlan?->code,
