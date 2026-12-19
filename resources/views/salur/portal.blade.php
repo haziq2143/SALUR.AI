@@ -97,6 +97,9 @@
 
     <section id="cerita" class="relative h-[240vh] bg-[#17130e] text-white">
         <div class="sticky top-0 h-screen overflow-hidden">
+            <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=2200&q=85')] bg-cover bg-center"></div>
+            <div class="absolute inset-0 bg-[#17130e]/45"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-[#17130e]/80 via-[#17130e]/45 to-[#17130e]/10"></div>
             <div class="absolute inset-x-0 top-0 h-1 bg-white/10"><div id="story-progress" class="scene-progress h-full w-full scale-x-0 bg-[#f4c95d]"></div></div>
             <div class="mx-auto flex h-full max-w-[1180px] items-center px-5 sm:px-8 lg:px-12">
                 <div class="grid w-full gap-10 md:grid-cols-[42%_58%] items-center">
@@ -106,12 +109,17 @@
                         <p id="story-copy" class="mt-6 max-w-md text-base leading-relaxed text-white/65">Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.</p>
                     </div>
                     <div class="relative h-[430px] sm:h-[560px]">
-                        <div id="story-orbit" class="absolute inset-0 rounded-full border border-white/10"></div>
-                        <div id="story-map" class="absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1557d6] shadow-[0_35px_100px_rgba(21,87,214,.45)] sm:h-[480px] sm:w-[480px]">
-                            <div class="absolute left-[18%] top-[24%] h-5 w-5 rounded-full bg-[#f4c95d] shadow-[0_0_0_10px_rgba(244,201,93,.18)]"></div>
-                            <div class="absolute right-[20%] top-[42%] h-5 w-5 rounded-full bg-white shadow-[0_0_0_10px_rgba(255,255,255,.15)]"></div>
-                            <div class="absolute bottom-[20%] left-[42%] h-5 w-5 rounded-full bg-[#75d7c8] shadow-[0_0_0_10px_rgba(117,215,200,.15)]"></div>
-                            <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M25 29 C45 18 63 48 78 45" stroke="white" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 2"/><path d="M78 45 C62 72 46 72 47 78" stroke="white" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 2"/></svg>
+                        <div id="story-orbit" class="absolute inset-[8%] rounded-[28px] border border-white/25 bg-[#10231f]/55 backdrop-blur-md shadow-[0_30px_90px_rgba(0,0,0,.38)]"></div>
+                        <div id="story-map" class="absolute left-1/2 top-1/2 h-[300px] w-[82%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[24px] bg-[#e9eee9]/95 text-[#17130e] shadow-[0_35px_90px_rgba(0,0,0,.35)] sm:h-[390px] sm:w-[78%]">
+                            <div class="absolute inset-0 opacity-70 bg-[linear-gradient(35deg,transparent_49%,rgba(23,19,14,.12)_50%,transparent_51%),linear-gradient(125deg,transparent_49%,rgba(23,19,14,.10)_50%,transparent_51%)] bg-[length:54px_54px]"></div>
+                            <div class="absolute left-[18%] top-[24%] h-4 w-4 rounded-full bg-[#f4c95d] shadow-[0_0_0_8px_rgba(244,201,93,.28)]"></div>
+                            <div class="absolute right-[18%] top-[38%] h-4 w-4 rounded-full bg-[#1557d6] shadow-[0_0_0_8px_rgba(21,87,214,.18)]"></div>
+                            <div class="absolute bottom-[20%] left-[42%] h-4 w-4 rounded-full bg-[#0f7b65] shadow-[0_0_0_8px_rgba(15,123,101,.16)]"></div>
+                            <svg class="absolute inset-0 h-full w-full" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M23 28 C43 15 58 41 79 41" stroke="#1557d6" stroke-opacity=".8" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M79 41 C64 65 48 68 46 78" stroke="#1557d6" stroke-opacity=".8" stroke-width="1.2" stroke-dasharray="3 3"/></svg>
+                            <div class="absolute bottom-4 left-4 right-4 rounded-[14px] bg-white/90 p-3 backdrop-blur">
+                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1557d6]">Peta bantuan</p>
+                                <p class="mt-1 text-sm font-bold">Redistribusi &amp; kebutuhan posko</p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -159,8 +167,8 @@
         const travel = story.offsetHeight - window.innerHeight;
         const p = Math.max(0, Math.min(1, -rect.top / Math.max(travel, 1)));
         progress.style.transform = `scaleX(${p})`;
-        map.style.transform = `translate(-50%, -50%) scale(${0.82 + p * 0.18}) rotate(${p * 8 - 4}deg)`;
-        orbit.style.transform = `scale(${1 - p * 0.12}) rotate(${-p * 14}deg)`;
+        map.style.transform = `translate(-50%, -50%) scale(${0.94 + p * 0.06})`;
+        orbit.style.transform = `scale(${1 - p * 0.04})`;
         if (p < .34) {
             title.textContent = 'Tahu mana yang kurang.';
             copy.textContent = 'Stok posko ditampilkan dari kebutuhan riil, bukan asumsi, sehingga donasi bisa diarahkan ke tujuan yang tepat.';
