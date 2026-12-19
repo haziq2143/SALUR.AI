@@ -82,22 +82,36 @@
 
     /* Radii */
     --radius-xs: 4px;
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
 }
 
 @layer base {
     html {
         scroll-behavior: smooth;
+        overflow-x: clip;
     }
 
     body {
         background-color: var(--color-canvas);
         color: var(--color-ink);
         font-family: var(--font-sans);
+        overflow-x: clip;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
+    }
+
+    h1,
+    h2,
+    h3 {
+        text-wrap: balance;
+        overflow-wrap: break-word;
+    }
+
+    ::selection {
+        background-color: var(--color-pine-soft);
+        color: var(--color-pine-hover);
     }
 
     button:not(:disabled),
@@ -138,6 +152,9 @@
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+    box-shadow:
+        0 1px 2px rgba(17, 24, 22, 0.03),
+        0 10px 28px -24px rgba(17, 24, 22, 0.22);
 }
 
 .btn-primary,
@@ -167,14 +184,14 @@
 
 .btn-primary:hover:not(:disabled) {
     background-color: var(--color-pine-hover);
-    box-shadow: 0 3px 10px rgba(15, 76, 69, 0.22);
+    box-shadow: 0 4px 12px -4px rgba(15, 76, 69, 0.32);
 }
 
 .btn-primary:active:not(:disabled),
 .btn-hitl:active:not(:disabled),
 .btn-secondary:active:not(:disabled),
 .btn-danger-outline:active:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.98);
 }
 
 .btn-primary:disabled {
@@ -199,7 +216,7 @@
 
 .btn-hitl:hover:not(:disabled) {
     background-color: var(--color-terra-hover);
-    box-shadow: 0 3px 12px rgba(194, 65, 12, 0.25);
+    box-shadow: 0 4px 12px -4px rgba(194, 65, 12, 0.32);
 }
 
 .btn-hitl:disabled {
@@ -291,9 +308,11 @@
     }
 }
 
-/* 06 · Border Chase (reserved exclusively for the primary AI Orchestrator CTA) */
+/* Primary AI CTA: static warm hairline for hierarchy without perpetual motion */
 .btn-ai-chase {
-    box-shadow: 0 0 0 1px rgba(253, 186, 116, 0.5), 0 4px 14px rgba(194, 65, 12, 0.24);
+    box-shadow:
+        inset 0 0 0 1px rgba(253, 186, 116, 0.46),
+        0 4px 14px -4px rgba(194, 65, 12, 0.28);
 }
 
 .btn-ai-chase::after {
@@ -301,25 +320,12 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    padding: 1.5px;
-    background: conic-gradient(from var(--salur-chase-angle, 0deg), transparent 0deg, transparent 245deg, rgba(255, 255, 255, 0.92) 315deg, transparent 360deg);
+    padding: 1px;
+    background: linear-gradient(140deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 42%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-    animation: salur-border-chase 2.8s linear infinite;
-}
-
-@property --salur-chase-angle {
-    syntax: "<angle>";
-    inherits: false;
-    initial-value: 0deg;
-}
-
-@keyframes salur-border-chase {
-    to {
-        --salur-chase-angle: 360deg;
-    }
 }
 
 /* 11 · Progress Morph (active sweep fill during async work) */
@@ -408,7 +414,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .btn-ai-chase::after,
     .btn-progress-active::after,
     .salur-ripple,
     .btn-success-state svg.salur-check-pop {
@@ -659,9 +664,9 @@
 
     /* Distinct active pill with slim left indicator (inspired by Icon Rail highlight) */
     #desktop-sidebar .salur-nav-link[aria-current="page"] {
-        background-color: #ECF6F4;
-        color: #0F4C45;
-        box-shadow: inset 0 0 0 1px rgba(15, 76, 69, 0.16);
+        background-color: var(--color-pine-soft);
+        color: var(--color-pine);
+        box-shadow: inset 0 0 0 1px rgba(15, 76, 69, 0.12);
     }
 
     #desktop-sidebar .salur-nav-link[aria-current="page"]::before {
@@ -671,9 +676,9 @@
         top: 50%;
         transform: translateY(-50%);
         width: 3px;
-        height: 22px;
+        height: 20px;
         border-radius: 0 3px 3px 0;
-        background-color: #C2410C;
+        background-color: var(--color-pine);
     }
 
     #desktop-sidebar .salur-nav-link:not([aria-current="page"]):hover {
@@ -699,7 +704,7 @@
         padding-left: 4px;
         padding-right: 4px;
         font-size: 10px;
-        transition: all 240ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: background-color 180ms ease, color 180ms ease;
     }
 
     html[data-sidebar-expanded="true"] #desktop-sidebar .salur-nav-badge {
@@ -797,7 +802,7 @@
     }
 }
 
-/* Mobile Bottom Navigation: 5-tab bar raised above system navigation */
+/* Mobile Bottom Navigation: 01 Liquid Glass floating 5-tab bar */
 .salur-mobile-bottom-offset {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
@@ -812,6 +817,53 @@
     }
 }
 
+.salur-liquid-dock {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 250, 249, 0.8) 100%);
+    -webkit-backdrop-filter: blur(20px) saturate(145%);
+    backdrop-filter: blur(20px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow:
+        0 10px 26px -12px rgba(17, 24, 22, 0.26),
+        0 2px 6px rgba(17, 24, 22, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(15, 76, 69, 0.04);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Sliding Liquid Glass active capsule behind tabs */
+.salur-glass-pill {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    width: 0;
+    border-radius: 9999px;
+    background:
+        radial-gradient(120% 90% at 30% 10%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 58%),
+        linear-gradient(155deg, rgba(27, 122, 110, 0.92) 0%, rgba(15, 76, 69, 0.98) 100%);
+    box-shadow:
+        0 4px 12px rgba(15, 76, 69, 0.24),
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+        inset 0 -1px 1px rgba(11, 57, 52, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    will-change: transform;
+    transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease;
+}
+
+.salur-glass-pill.is-ready {
+    opacity: 1;
+}
+
+.salur-glass-pill.is-instant {
+    transition: none !important;
+}
+
 .salur-mob-tab {
     display: flex;
     flex-direction: column;
@@ -821,29 +873,32 @@
     min-width: 0;
     min-height: 52px;
     padding: 6px 2px;
-    border-radius: 18px;
-    color: #46544F;
+    border-radius: 9999px;
+    color: #33433E;
     background-color: transparent;
     -webkit-tap-highlight-color: transparent;
     transition:
+        color 200ms ease,
         background-color 180ms ease,
-        color 180ms ease,
-        box-shadow 180ms ease,
         transform 140ms ease;
 }
 
+.salur-mob-tab .salur-mob-icon {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.salur-mob-tab[aria-expanded="true"]:not(.is-active) {
+    color: #0F4C45;
+    background-color: rgba(15, 76, 69, 0.07);
+}
+
 .salur-mob-tab:active {
-    transform: scale(0.96);
+    transform: scale(0.94);
 }
 
 .salur-mob-tab:not(.is-active):hover {
     color: #0F4C45;
-    background-color: #EEF1F0;
-}
-
-.salur-mob-tab:not(.is-active)[aria-expanded="true"] {
-    color: #0F4C45;
-    background-color: #ECF6F4;
+    background-color: rgba(15, 76, 69, 0.06);
 }
 
 .salur-mob-tab .salur-mob-label {
@@ -860,8 +915,16 @@
 }
 
 .salur-mob-tab.is-active {
-    background-color: #0F4C45;
     color: #FFFFFF;
+}
+
+.salur-mob-tab.is-active .salur-mob-icon {
+    transform: translateY(-1px) scale(1.04);
+}
+
+/* Fallback solid capsule only when JS hasn't positioned the sliding pill yet */
+#mobile-expand-nav:not(.has-glass-pill) .salur-mob-tab.is-active {
+    background: linear-gradient(155deg, rgba(27, 122, 110, 0.94) 0%, rgba(15, 76, 69, 0.98) 100%);
     box-shadow: 0 4px 14px rgba(15, 76, 69, 0.28);
 }
 
@@ -876,10 +939,20 @@
     border-color: #0F4C45;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .salur-glass-pill,
+    .salur-mob-tab,
+    .salur-mob-tab .salur-mob-icon,
+    .salur-mob-tab .salur-mob-label {
+        transition: none !important;
+    }
+}
+
 /* Smooth Mobile Drawer Slide (1 Overlay) */
 #mobile-nav-drawer {
-    border-top-left-radius: 14px;
-    border-bottom-left-radius: 14px;
+    border-left: 1px solid var(--color-border);
+    border-top-left-radius: 16px;
+    border-bottom-left-radius: 16px;
     transform: translateX(100%);
     transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -891,6 +964,8 @@
 #mobile-drawer-backdrop {
     opacity: 0;
     transition: opacity 240ms ease;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
 }
 
 #mobile-drawer-backdrop.is-open {

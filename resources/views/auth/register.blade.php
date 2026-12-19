@@ -12,7 +12,7 @@
         @csrf
 
         <div>
-            <label for="name" class="mb-1.5 block text-xs font-bold uppercase tracking-[.1em] text-[#4e473f]">Nama Lengkap</label>
+            <label for="name" class="mb-1.5 block text-xs font-semibold text-[#46544F]">Nama Lengkap</label>
             <input id="name"
                    name="name"
                    type="text"
@@ -28,7 +28,7 @@
         </div>
 
         <div>
-            <label for="email" class="mb-1.5 block text-xs font-bold uppercase tracking-[.1em] text-[#4e473f]">Email</label>
+            <label for="email" class="mb-1.5 block text-xs font-semibold text-[#46544F]">Email</label>
             <input id="email"
                    name="email"
                    type="email"
@@ -43,7 +43,7 @@
         </div>
 
         <div>
-            <span class="mb-1.5 block text-xs font-bold uppercase tracking-[.1em] text-[#46544F]">Peran Utama (Mode Demo)</span>
+            <span class="mb-1.5 block text-xs font-semibold text-[#46544F]">Peran Utama (Mode Demo)</span>
             <div class="grid grid-cols-3 gap-2">
                 @php $selectedRole = old('role', 'COORDINATOR'); @endphp
                 <label class="auth-role-card text-center">
@@ -69,7 +69,7 @@
 
         <div class="grid sm:grid-cols-2 gap-3">
             <div>
-                <label for="password" class="mb-1.5 block text-xs font-bold uppercase tracking-[.1em] text-[#46544F]">Kata Sandi</label>
+                <label for="password" class="mb-1.5 block text-xs font-semibold text-[#46544F]">Kata Sandi</label>
                 <div class="relative">
                     <input id="password"
                            name="password"
@@ -81,14 +81,14 @@
                     <button type="button"
                             data-toggle-password="password"
                             aria-label="Lihat kata sandi"
-                            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] px-2 py-1 text-[10px] font-bold text-[#0F4C45] hover:bg-[#ECF6F4]">
+                            class="absolute right-2 top-1/2 -translate-y-1/2 rounded-[8px] px-2 py-1 text-[10px] font-semibold text-[#0F4C45] hover:bg-[#ECF6F4] transition-colors">
                         Lihat
                     </button>
                 </div>
             </div>
 
             <div>
-                <label for="password_confirmation" class="mb-1.5 block text-xs font-bold uppercase tracking-[.1em] text-[#46544F]">Ulangi Sandi</label>
+                <label for="password_confirmation" class="mb-1.5 block text-xs font-semibold text-[#46544F]">Ulangi Sandi</label>
                 <input id="password_confirmation"
                        name="password_confirmation"
                        type="password"
@@ -104,7 +104,7 @@
 
         <button type="submit"
                 data-loading-text="Mendaftarkan..."
-                class="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#0F4C45] px-6 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#0B3934] transition-colors">
+                class="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#0F4C45] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(15,76,69,0.45)] hover:bg-[#0B3934] transition-colors">
             <span>Daftar &amp; Mulai</span>
             <span aria-hidden="true">→</span>
         </button>

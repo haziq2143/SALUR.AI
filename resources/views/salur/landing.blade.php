@@ -103,11 +103,11 @@ body { overflow-x: clip; }
     border-bottom: 1px solid transparent;
 }
 .landing-nav.scrolled {
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
     border-bottom-color: rgba(17, 24, 22, 0.08);
-    box-shadow: 0 6px 22px rgba(17, 24, 22, 0.06);
+    box-shadow: 0 8px 24px -18px rgba(17, 24, 22, 0.24);
 }
 
 /* Below-the-fold rendering optimization */
@@ -124,8 +124,8 @@ body { overflow-x: clip; }
 
 /* Subtle paper grain */
 .grain {
-    background-image: radial-gradient(rgba(17, 24, 22, .09) .6px, transparent .6px);
-    background-size: 8px 8px;
+    background-image: radial-gradient(rgba(17, 24, 22, .045) .5px, transparent .5px);
+    background-size: 10px 10px;
 }
 .hero-glow-pine {
     background: radial-gradient(circle, rgba(15, 76, 69, 0.16) 0%, rgba(15, 76, 69, 0) 70%);
@@ -155,17 +155,17 @@ body { overflow-x: clip; }
 }
 
 .hero-card {
-    border: 1px solid rgba(17, 24, 22, .09);
-    box-shadow: 0 36px 96px rgba(15, 76, 69, .12);
+    border: 1px solid rgba(17, 24, 22, .08);
+    box-shadow: 0 24px 64px -24px rgba(15, 76, 69, .22);
 }
 
 /* 3D Hero Stage */
 .hero-stage {
     perspective: 1200px;
     background:
-        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.95) 0%, transparent 45%),
-        radial-gradient(circle at 82% 78%, rgba(15, 76, 69, 0.16) 0%, transparent 50%),
-        linear-gradient(155deg, #F4F2EC 0%, #E6EEEB 100%);
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.92) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(15, 76, 69, 0.10) 0%, transparent 50%),
+        linear-gradient(155deg, #F5F3EE 0%, #EAF0ED 100%);
 }
 .iso-map-frame {
     position: relative;
@@ -176,26 +176,18 @@ body { overflow-x: clip; }
     background: linear-gradient(180deg, #dbeafe 0%, #eef4ff 100%);
     border: 1px solid rgba(255, 255, 255, 0.9);
     box-shadow:
-        0 28px 56px -18px rgba(15, 76, 69, 0.24),
+        0 20px 40px -20px rgba(15, 76, 69, 0.22),
         inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    transform: rotateX(var(--rx, 4deg)) rotateY(var(--ry, -4deg));
-    transition: transform .2s ease-out, box-shadow .25s ease;
+    transform: rotateX(var(--rx, 2.5deg)) rotateY(var(--ry, -2.5deg));
+    transition: transform .22s ease-out, box-shadow .25s ease;
 }
 .iso-map-frame:hover {
     box-shadow:
-        0 34px 70px -18px rgba(15, 76, 69, 0.38),
+        0 24px 48px -20px rgba(15, 76, 69, 0.30),
         inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* Gentle floating animations */
-@keyframes floatY {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-8px); }
-}
-@keyframes floatTilt {
-    0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-    50% { transform: translateY(-7px) rotate(1.5deg); }
-}
+/* Story & ticker motion */
 @keyframes wheelSpin {
     from { transform: rotate3d(0, 0, 1, 0deg); }
     to { transform: rotate3d(0, 0, 1, 360deg); }
@@ -203,10 +195,6 @@ body { overflow-x: clip; }
 @keyframes roadLoop {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(-800px, 0, 0); }
-}
-@keyframes pulseDot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.45; transform: scale(1.22); }
 }
 @keyframes ticker {
     from { transform: translate3d(0, 0, 0); }
@@ -217,11 +205,9 @@ body { overflow-x: clip; }
     50% { transform: translate3d(0, -2.5px, 0); }
 }
 
-.float-soft { animation: floatY 4.8s ease-in-out infinite; }
-.float-soft-d1 { animation: floatY 5.2s ease-in-out -1.1s infinite; }
-/* Keep card grids calm at idle; lift smoothly on hover */
-.float-soft-d2, .float-soft-d3, .float-tilt { animation: none; }
-.pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+/* Keep the editorial surfaces still at rest; motion belongs to interaction and story. */
+.float-soft, .float-soft-d1, .float-soft-d2, .float-soft-d3, .float-tilt,
+.pulse-dot { animation: none; }
 
 /* Full-bleed Story Chapter */
 .story-panel {
@@ -275,7 +261,7 @@ body { overflow-x: clip; }
     background: linear-gradient(155deg, rgba(14, 58, 51, 0.94) 0%, rgba(8, 36, 31, 0.96) 100%);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow:
-        0 28px 60px rgba(0, 0, 0, 0.38),
+        0 20px 44px -18px rgba(0, 0, 0, 0.34),
         inset 0 1px 0 rgba(255, 255, 255, 0.10);
     overflow: hidden;
     contain: layout paint style;
@@ -416,7 +402,7 @@ body { overflow-x: clip; }
 /* Marquee ticker */
 .ticker-track {
     width: max-content;
-    animation: ticker 26s linear infinite;
+    animation: ticker 40s linear infinite;
 }
 .ticker-track:hover {
     animation-play-state: paused;
@@ -427,11 +413,11 @@ body { overflow-x: clip; }
     transition: transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s ease, border-color .32s ease;
 }
 .card-3d:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 24px 48px -16px rgba(17, 24, 22, 0.16);
+    transform: translateY(-3px);
+    box-shadow: 0 18px 36px -20px rgba(17, 24, 22, 0.20);
 }
 .card-3d:hover .asset-pop {
-    transform: translateY(-5px) scale(1.08);
+    transform: translateY(-3px) scale(1.05);
 }
 .asset-pop {
     transition: transform .32s cubic-bezier(.2, .8, .2, 1);
@@ -444,10 +430,10 @@ body { overflow-x: clip; }
     transition: transform .3s cubic-bezier(.2, .8, .2, 1), background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
 }
 .status-card:hover {
-    transform: translateY(-5px);
+    transform: translateY(-3px);
     background: rgba(255, 255, 255, 0.09);
     border-color: rgba(255, 255, 255, 0.24);
-    box-shadow: 0 18px 40px -12px var(--glow, rgba(15, 76, 69, 0.38));
+    box-shadow: 0 16px 34px -16px var(--glow, rgba(15, 76, 69, 0.38));
 }
 .status-card:hover .asset-pop {
     transform: scale(1.12) rotate(-4deg);
@@ -456,8 +442,8 @@ body { overflow-x: clip; }
 /* Scroll reveal */
 .reveal {
     opacity: 0;
-    transform: translateY(28px);
-    transition: opacity .75s cubic-bezier(.2, .8, .2, 1), transform .75s cubic-bezier(.2, .8, .2, 1);
+    transform: translateY(16px);
+    transition: opacity .55s cubic-bezier(.2, .8, .2, 1), transform .55s cubic-bezier(.2, .8, .2, 1);
 }
 .reveal.in {
     opacity: 1;
@@ -558,7 +544,7 @@ body { overflow-x: clip; }
             <div class="grid lg:grid-cols-[49%_51%]">
                 {{-- Left Editorial Column --}}
                 <div class="relative z-10 flex flex-col justify-center px-6 py-11 sm:px-11 lg:px-14 lg:py-14">
-                    <p class="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-[#0F4C45]/20 bg-[#0F4C45]/5 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[.18em] text-[#0F4C45]">
+                    <p class="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-[#0F4C45]/20 bg-[#0F4C45]/5 px-3.5 py-1.5 text-xs font-semibold text-[#0F4C45]">
                         <span class="pulse-dot h-2 w-2 rounded-full bg-[#0F4C45]"></span>
                         Koordinasi bantuan tepat
                     </p>
@@ -605,7 +591,7 @@ body { overflow-x: clip; }
                         <div class="float-soft flex items-center gap-3 rounded-[12px] border border-white/90 bg-white/92 px-4 py-3 shadow-md">
                             <img src="{{ asset('3d/pin-kritis.svg') }}" alt="Posko Kritis" class="h-10 w-8 shrink-0 object-contain">
                             <div class="min-w-0">
-                                <p class="text-[10px] font-bold uppercase tracking-[.14em] text-[#dc2626]">Prioritas utama</p>
+                                <p class="text-[11px] font-semibold text-[#dc2626]">Prioritas utama</p>
                                 <p class="truncate text-sm font-bold text-[#111816]">{{ $topCriticalPosko }}</p>
                             </div>
                         </div>
@@ -613,7 +599,7 @@ body { overflow-x: clip; }
                         <div class="float-soft-d1 flex items-center gap-3 rounded-[12px] border border-white/90 bg-[#0F4C45] px-4 py-3 text-white shadow-md">
                             <img src="{{ asset('3d/status-pending.svg') }}" alt="Status Menunggu Tinjauan" class="h-9 w-9 shrink-0 object-contain">
                             <div class="min-w-0">
-                                <p class="text-[10px] font-bold uppercase tracking-[.14em] text-[#f4c95d]">Redistribusi</p>
+                                <p class="text-[11px] font-semibold text-[#f4c95d]">Redistribusi</p>
                                 <p class="truncate text-sm font-bold">{{ count($surpluses) }} stok siap geser</p>
                             </div>
                         </div>
@@ -676,7 +662,7 @@ body { overflow-x: clip; }
         <div class="mx-auto max-w-[1200px]">
             <div class="reveal grid gap-8 md:grid-cols-[42%_58%] items-end">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#0F4C45]">Cara kerja</p>
+                    <p class="text-xs font-semibold text-[#0F4C45]">Cara kerja</p>
                     <h2 class="mt-4 text-4xl font-bold leading-[.96] tracking-[-.04em] sm:text-5xl lg:text-6xl">
                         Satu alur.<br>Keputusan jelas.
                     </h2>
@@ -702,7 +688,7 @@ body { overflow-x: clip; }
                         </div>
                     </div>
                     <div class="mt-10">
-                        <span class="text-[11px] font-bold uppercase tracking-[.16em] text-[#0F4C45]">{{ $step['badge'] }}</span>
+                        <span class="text-[11px] font-semibold text-[#0F4C45]">{{ $step['badge'] }}</span>
                         <h3 class="mt-2 text-3xl font-bold tracking-tight text-[#111816]">{{ $step['title'] }}</h3>
                         <p class="mt-3 text-sm leading-relaxed text-[#5F6E69]">{{ $step['desc'] }}</p>
                     </div>
@@ -730,9 +716,9 @@ body { overflow-x: clip; }
                 {{-- Left Dynamic Story Copy --}}
                 <div class="text-white">
                     <div class="mb-3 sm:mb-5 flex flex-wrap gap-1.5 sm:gap-2">
-                        <button type="button" data-story-jump="0" class="story-step-pill active rounded-full border border-white/25 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[.14em] text-white/80">01 Sinyal</button>
-                        <button type="button" data-story-jump="0.5" class="story-step-pill rounded-full border border-white/25 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[.14em] text-white/80">02 Rute</button>
-                        <button type="button" data-story-jump="0.92" class="story-step-pill rounded-full border border-white/25 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[.14em] text-white/80">03 Keputusan</button>
+                        <button type="button" data-story-jump="0" class="story-step-pill active rounded-full border border-white/25 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] font-semibold text-white/80">01 Sinyal</button>
+                        <button type="button" data-story-jump="0.5" class="story-step-pill rounded-full border border-white/25 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] font-semibold text-white/80">02 Rute</button>
+                        <button type="button" data-story-jump="0.92" class="story-step-pill rounded-full border border-white/25 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] font-semibold text-white/80">03 Keputusan</button>
                     </div>
 
                     <h2 id="story-title" class="text-[32px] font-bold leading-[.98] tracking-[-.04em] sm:text-5xl lg:text-6xl">
@@ -749,7 +735,7 @@ body { overflow-x: clip; }
                     <div class="story-chapter-view active" data-chapter="0">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#f4c95d]">Tahap 01 · Deteksi</p>
+                                <p class="text-[11px] font-semibold text-[#f4c95d]">Tahap 01 · Deteksi</p>
                                 <p class="mt-1 text-lg font-bold text-white">Peta 3D Kebutuhan Posko</p>
                             </div>
                             <img src="{{ asset('3d/pin-kritis.svg') }}" alt="Pin Kritis" class="h-11 w-9 shrink-0 float-soft">
@@ -764,7 +750,7 @@ body { overflow-x: clip; }
                     <div class="story-chapter-view" data-chapter="1">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#6EE7B7]">Tahap 02 · Redistribusi</p>
+                                <p class="text-[11px] font-semibold text-[#6EE7B7]">Tahap 02 · Redistribusi</p>
                                 <p class="mt-0.5 text-base sm:text-lg font-bold text-white">Geser Surplus Sebelum Belanja</p>
                             </div>
                             <img src="{{ asset('3d/pin-surplus.svg') }}" alt="Pin Surplus" class="h-10 w-8 sm:h-11 sm:w-9 shrink-0">
@@ -795,7 +781,7 @@ body { overflow-x: clip; }
                     <div class="story-chapter-view" data-chapter="2">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#4ade80]">Tahap 03 · Eksekusi</p>
+                                <p class="text-[11px] font-semibold text-[#4ade80]">Tahap 03 · Eksekusi</p>
                                 <p class="mt-0.5 text-base sm:text-lg font-bold text-white">Disetujui &amp; Diaudit Manusia</p>
                             </div>
                             <img src="{{ asset('3d/status-executed.svg') }}" alt="Executed" class="h-10 w-10 sm:h-11 sm:w-11 shrink-0">
@@ -851,7 +837,7 @@ body { overflow-x: clip; }
         <div class="mx-auto max-w-[1200px]">
             <div class="reveal flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#0F4C45]">Katalog logistik 3D</p>
+                    <p class="text-xs font-semibold text-[#0F4C45]">Katalog logistik 3D</p>
                     <h2 class="mt-3 text-4xl font-bold leading-[.96] tracking-[-.04em] sm:text-5xl">
                         Enam kebutuhan utama.<br>Dipantau tiap posko.
                     </h2>
@@ -909,7 +895,7 @@ body { overflow-x: clip; }
         <div class="mx-auto max-w-[1200px] px-5 py-24 sm:px-8 lg:px-10 lg:py-28">
             <div class="reveal grid gap-10 lg:grid-cols-[44%_56%] items-center">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Peta &amp; status posko</p>
+                    <p class="text-xs font-semibold text-[#f4c95d]">Peta &amp; status posko</p>
                     <h2 class="mt-4 text-4xl font-bold leading-[.95] tracking-[-.04em] sm:text-5xl lg:text-6xl">
                         Lebih sedikit asumsi.<br>Lebih banyak kepastian.
                     </h2>
@@ -923,7 +909,7 @@ body { overflow-x: clip; }
                 </div>
 
                 {{-- Full Interactive 3D Map Card (caption below map so NOTHING is covered on mobile!) --}}
-                <div class="rounded-[20px] bg-white/15 p-3 sm:p-4 border border-white/25 shadow-2xl space-y-3">
+                <div class="rounded-[20px] bg-white/15 p-3 sm:p-4 border border-white/25 shadow-[0_22px_54px_-30px_rgba(0,0,0,0.58)] space-y-3">
                     <div class="iso-map-frame" id="showcase-map-tilt">
                         <img loading="lazy" decoding="async" src="{{ asset('3d/map-base.svg') }}" alt="Peta 3D isometrik kota SALUR.AI" class="block h-full w-full object-cover">
                         <img loading="lazy" decoding="async" src="{{ asset('3d/map-route.svg') }}" alt="Jalur distribusi bantuan aktif" class="pointer-events-none absolute inset-0 h-full w-full object-cover">
@@ -961,13 +947,13 @@ body { overflow-x: clip; }
     {{-- SECTION 6: JEJAK KEPUTUSAN — ALL 7 3D STATUS MEDALLIONS --}}
     <section id="jejak" class="cv-section bg-[#f7f4ed] px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
         <div class="mx-auto max-w-[1200px]">
-            <div class="reveal landing-dark relative overflow-hidden rounded-[24px] bg-[#111816] px-6 py-14 text-white sm:px-12 sm:py-16 lg:px-14 lg:py-20 shadow-2xl">
+            <div class="reveal landing-dark relative overflow-hidden rounded-[24px] bg-[#111816] px-6 py-14 text-white sm:px-12 sm:py-16 lg:px-14 lg:py-20 shadow-[0_28px_64px_-36px_rgba(17,24,22,0.55)]">
                 <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full jejak-glow-pine"></div>
                 <div class="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full jejak-glow-gold"></div>
 
                 <div class="relative z-10 grid gap-8 lg:grid-cols-[56%_44%] items-end">
                     <div>
-                        <p class="text-xs font-bold uppercase tracking-[.22em] text-[#f4c95d]">Jejak keputusan &amp; status</p>
+                        <p class="text-xs font-semibold text-[#f4c95d]">Jejak keputusan &amp; status</p>
                         <h2 class="mt-4 text-4xl font-bold leading-[.95] tracking-[-.04em] sm:text-5xl lg:text-6xl">
                             Setiap bantuan punya alasan untuk bergerak.
                         </h2>
@@ -989,7 +975,7 @@ body { overflow-x: clip; }
                         <div class="status-card rounded-[12px] p-4 sm:p-5 flex items-start gap-3.5 {{ $idx === 6 ? 'sm:col-span-2 lg:col-span-2' : '' }}" style="--glow: {{ $ds['ring'] }};">
                             <img src="{{ asset($ds['img']) }}" alt="{{ $ds['label'] }}" class="asset-pop h-12 w-12 shrink-0 object-contain">
                             <div class="min-w-0">
-                                <p class="font-mono text-[10px] font-bold tracking-[.12em] text-[#f4c95d]">{{ $ds['code'] }}</p>
+                                <p class="font-mono text-[10px] font-semibold tracking-[.04em] text-[#f4c95d]">{{ $ds['code'] }}</p>
                                 <h3 class="mt-0.5 text-sm font-bold text-white leading-tight">{{ $ds['label'] }}</h3>
                                 <p class="mt-1 text-xs leading-relaxed text-white/65">{{ $ds['desc'] }}</p>
                             </div>
@@ -1005,7 +991,7 @@ body { overflow-x: clip; }
         <div class="reveal mx-auto max-w-[1200px] overflow-hidden rounded-[24px] bg-[#0F4C45] px-7 py-10 sm:px-12 sm:py-12">
             <div class="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
                 <div class="max-w-xl">
-                    <p class="text-xs font-bold uppercase tracking-[.18em] text-[#f4c95d]">Mulai dari situasi lapangan</p>
+                    <p class="text-xs font-semibold text-[#f4c95d]">Mulai dari situasi lapangan</p>
                     <h2 class="mt-3 text-3xl font-bold leading-tight sm:text-4xl">Lihat kebutuhan posko sekarang.</h2>
                     <div class="mt-6 flex flex-wrap gap-3">
                         <a href="{{ route('peta') }}" class="rounded-[8px] bg-white px-7 py-3.5 text-sm font-bold text-[#0F4C45] shadow-md hover:bg-[#f4c95d] hover:text-[#111816] transition-colors">

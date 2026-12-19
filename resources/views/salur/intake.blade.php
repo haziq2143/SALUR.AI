@@ -41,7 +41,7 @@
             </div>
 
             <div class="pt-1 border-t border-[#E2E7E5] space-y-2">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Skenario Demo Cepat</p>
+                <p class="text-[11px] font-semibold text-[#5F6E69]">Skenario Demo Cepat</p>
                 <div class="flex flex-wrap gap-1.5">
                     <button type="button" data-sample="masuk" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Donasi + Kas</button>
                     <button type="button" data-sample="posko" class="px-2.5 py-1.5 rounded-[6px] border border-[#C9D2CF] bg-[#F7F8F7] hover:bg-[#ECF6F4] text-[11px] font-semibold text-[#111816]">Posko Baru</button>
@@ -133,7 +133,7 @@
                 {{-- Item rows --}}
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#5F6E69]">Daftar Item Barang</h3>
+                        <h3 class="text-xs font-bold text-[#5F6E69]">Daftar Item Barang</h3>
                         <button type="button" id="btn-add-row" class="text-xs font-semibold text-[#0F4C45] hover:underline inline-flex items-center gap-1">
                             <x-icon name="plus" class="w-3.5 h-3.5" />
                             Tambah Baris
@@ -153,11 +153,11 @@
     </div>
 
     {{-- Inline Add Catalog Modal --}}
-    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
-        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+    <div id="catalog-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="catalog-modal-title">
+        <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
             <div class="flex items-center justify-between">
                 <h2 id="catalog-modal-title" class="text-base font-bold text-[#111816]">Tambah Item ke Katalog</h2>
-                <button type="button" data-close-modal="catalog-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0]">
+                <button type="button" data-close-modal="catalog-modal" aria-label="Tutup modal" class="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
                     <x-icon name="x" class="w-4 h-4" />
                 </button>
             </div>

@@ -13,28 +13,28 @@
         body {
             background: #F7F4ED;
             color: #111816;
-            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+            font-family: var(--font-sans);
             overflow-x: clip;
         }
         .auth-grain {
-            background-image: radial-gradient(rgba(17, 24, 22, .09) .6px, transparent .6px);
-            background-size: 8px 8px;
+            background-image: radial-gradient(rgba(17, 24, 22, .045) .5px, transparent .5px);
+            background-size: 10px 10px;
         }
         .auth-shell {
-            border: 1px solid rgba(17, 24, 22, .10);
-            box-shadow: 0 32px 80px rgba(15, 76, 69, .12);
+            border: 1px solid rgba(17, 24, 22, .08);
+            box-shadow: 0 24px 64px -28px rgba(15, 76, 69, .30);
         }
         .auth-visual {
             background:
-                radial-gradient(circle at 18% 18%, rgba(27, 122, 110, 0.38) 0%, transparent 48%),
-                radial-gradient(circle at 86% 78%, rgba(194, 65, 12, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 18% 18%, rgba(27, 122, 110, 0.30) 0%, transparent 48%),
+                radial-gradient(circle at 86% 78%, rgba(194, 65, 12, 0.16) 0%, transparent 45%),
                 linear-gradient(165deg, #071F1C 0%, #0A2A25 62%, #08241F 100%);
         }
         .auth-input {
             width: 100%;
             min-height: 46px;
             border-radius: 8px;
-            border: 1.5px solid #C9D2CF;
+            border: 1px solid #C9D2CF;
             background: #FFFFFF;
             color: #111816;
             padding: 0.65rem 0.9rem;
@@ -53,9 +53,9 @@
             box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
         }
         .auth-role-card {
-            border: 1.5px solid #E2E7E5;
+            border: 1px solid #E2E7E5;
             background: #FFFFFF;
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 0.65rem 0.75rem;
             cursor: pointer;
             transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
@@ -80,7 +80,7 @@
             width: 13.846%;
             height: 30%;
             transform-origin: center center;
-            animation: wheelSpin 2.4s linear infinite;
+            animation: wheelSpin 8s linear infinite;
         }
         .auth-truck-wheel.rear { left: 11.346%; }
         .auth-truck-wheel.front { left: 69.038%; }
@@ -90,7 +90,7 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
-    <div class="pointer-events-none fixed inset-0 auth-grain opacity-35"></div>
+    <div class="pointer-events-none fixed inset-0 auth-grain opacity-25"></div>
 
     {{-- Top Minimal Header --}}
     <header class="relative z-10 mx-auto flex w-full max-w-[1160px] items-center justify-between px-5 sm:px-8 pt-6 pb-4">
@@ -109,7 +109,7 @@
             {{-- Left Visual 3D Panel --}}
             <aside class="auth-visual hidden lg:flex flex-col justify-between p-9 text-white relative overflow-hidden">
                 <div>
-                    <p class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[.18em] text-[#f4c95d]">
+                    <p class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold text-[#f4c95d]">
                         Koordinasi Logistik 3D
                     </p>
                     <h1 class="mt-5 text-3xl font-bold leading-[1.08] tracking-[-.03em]">
@@ -142,7 +142,7 @@
 
                 <div class="mt-7 pt-5 border-t border-white/10 flex items-center justify-between gap-4">
                     <div>
-                        <p class="text-[10px] font-bold uppercase tracking-[.16em] text-[#f4c95d]">PADECO 2026</p>
+                        <p class="text-[11px] font-semibold tracking-[.04em] text-[#f4c95d]">PADECO 2026</p>
                         <p class="text-xs text-white/65">Mode Simulasi Terisolasi</p>
                     </div>
                     <div class="auth-truck-wrap shrink-0" aria-hidden="true">
@@ -156,13 +156,13 @@
             {{-- Right Form Panel --}}
             <section class="p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
                 {{-- Switch Tabs --}}
-                <div class="mb-7 inline-grid w-full grid-cols-2 rounded-[10px] bg-[#EEF1F0] p-1 border border-[#E2E7E5]">
+                <div class="mb-7 inline-grid w-full grid-cols-2 rounded-[12px] bg-[#EEF1F0] p-1 border border-[#E2E7E5]">
                     <a href="{{ route('login') }}"
-                       class="rounded-[8px] py-2.5 text-center text-xs sm:text-sm font-bold transition-all {{ request()->routeIs('login') ? 'bg-[#0F4C45] text-white shadow-sm' : 'text-[#5F6E69] hover:text-[#111816]' }}">
+                       class="rounded-[8px] py-2.5 text-center text-xs sm:text-sm font-bold transition-colors {{ request()->routeIs('login') ? 'bg-[#0F4C45] text-white shadow-sm' : 'text-[#5F6E69] hover:text-[#111816]' }}">
                         Masuk
                     </a>
                     <a href="{{ route('register') }}"
-                       class="rounded-[8px] py-2.5 text-center text-xs sm:text-sm font-bold transition-all {{ request()->routeIs('register') ? 'bg-[#0F4C45] text-white shadow-sm' : 'text-[#5F6E69] hover:text-[#111816]' }}">
+                       class="rounded-[8px] py-2.5 text-center text-xs sm:text-sm font-bold transition-colors {{ request()->routeIs('register') ? 'bg-[#0F4C45] text-white shadow-sm' : 'text-[#5F6E69] hover:text-[#111816]' }}">
                         Daftar Akun
                     </a>
                 </div>

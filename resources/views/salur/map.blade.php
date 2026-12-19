@@ -93,7 +93,7 @@
         <aside class="lg:col-span-4 surface-card p-5" aria-live="polite" id="posko-inspector">
             <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#E2E7E5]">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Inspektor Posko</p>
+                    <p class="text-[11px] font-semibold text-[#5F6E69]">Inspektor Posko</p>
                     <h2 class="text-base font-bold text-[#111816] mt-0.5" id="insp-name">Pilih salah satu posko</h2>
                     <p class="text-xs text-[#5F6E69]" id="insp-addr">Klik penanda pada peta atau baris pada mode daftar.</p>
                 </div>

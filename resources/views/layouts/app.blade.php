@@ -23,7 +23,7 @@
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
     {{-- Demo Mode Banner --}}
-    <div id="demo-mode-banner" class="no-print bg-[#FFF4ED] border-b border-[#FDBA74] text-[#9A3412] text-xs">
+    <div id="demo-mode-banner" class="no-print bg-[#FFFBF7] border-b border-[#F3D6C3] text-[#9A3412] text-xs">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 font-semibold">
                 <x-icon name="alert-circle" class="w-4 h-4 shrink-0 text-[#C2410C]" />
@@ -34,7 +34,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <label for="salur-role-switcher" class="sr-only">Pilih Peran Demo</label>
-                <div class="flex items-center gap-1.5 bg-white border border-[#FDBA74] rounded-[6px] px-2 py-1">
+                <div class="flex items-center gap-1.5 bg-white border border-[#F1D1BD] rounded-[8px] px-2 py-1">
                     <span class="text-[11px] font-medium text-[#5F6E69]">Peran:</span>
                     <select id="salur-role-switcher" class="text-xs font-semibold text-[#111816] bg-transparent focus:outline-none">
                         <option value="COORDINATOR" {{ ($activeRole ?? 'COORDINATOR') === 'COORDINATOR' ? 'selected' : '' }}>Koordinator (Admin)</option>
@@ -42,7 +42,7 @@
                         <option value="DONOR" {{ ($activeRole ?? '') === 'DONOR' ? 'selected' : '' }}>Donatur (Publik)</option>
                     </select>
                 </div>
-                <button type="button" data-reset-demo class="inline-flex items-center gap-1.5 bg-white hover:bg-[#FEF2F2] text-[#9A3412] border border-[#FDBA74] rounded-[6px] px-2.5 py-1.5 text-xs font-semibold transition-colors">
+                <button type="button" data-reset-demo class="inline-flex items-center gap-1.5 bg-white hover:bg-[#FEF2F2] text-[#9A3412] border border-[#F1D1BD] rounded-[8px] px-2.5 py-1.5 text-xs font-semibold transition-colors">
                     <x-icon name="refresh-cw" class="w-3.5 h-3.5" />
                     <span class="hidden sm:inline">Reset Data Demo</span>
                     <span class="sm:hidden">Reset</span>
@@ -83,7 +83,7 @@
                         aria-expanded="true"
                         aria-controls="desktop-sidebar"
                         title="Perkecil / lebarkan sidebar"
-                        class="w-8 h-8 inline-flex items-center justify-center rounded-[6px] border border-[#E2E7E5] text-[#46544F] hover:bg-[#EEF1F0] hover:text-[#111816] shrink-0 transition-colors">
+                        class="w-8 h-8 inline-flex items-center justify-center rounded-[8px] border border-[#E2E7E5] text-[#46544F] hover:bg-[#EEF1F0] hover:text-[#111816] shrink-0 transition-colors">
                     <x-icon name="panel-left-close" class="salur-rail-icon-close w-4 h-4" />
                     <x-icon name="panel-left-open" class="salur-rail-icon-open w-4 h-4 hidden" />
                 </button>
@@ -91,7 +91,7 @@
 
             <nav aria-label="Navigasi utama" class="salur-nav-scroll flex-1 px-2.5 py-4 space-y-5 overflow-y-auto">
                 <div>
-                    <p class="salur-nav-group-title px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Portal &amp; Transparansi</p>
+                    <p class="salur-nav-group-title px-3 mb-2 text-[11px] font-semibold text-[#5F6E69]">Portal &amp; Transparansi</p>
                     <ul class="space-y-1">
                         @foreach ($publicNav as $item)
                             @php $isActive = $currentNav === $item['id']; @endphp
@@ -115,7 +115,7 @@
                 <hr class="salur-nav-divider border-[#E2E7E5]">
 
                 <div>
-                    <p class="salur-nav-group-title px-3 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Operasional Posko</p>
+                    <p class="salur-nav-group-title px-3 text-[11px] font-semibold text-[#5F6E69]">Operasional Posko</p>
                     <ul class="space-y-1">
                         @foreach ($opsNav as $item)
                             @php $isActive = $currentNav === $item['id']; @endphp
@@ -250,12 +250,13 @@
         </div>
     </div>
 
-    {{-- Mobile Bottom Navigation: 5 primary destinations + menu drawer toggle --}}
+    {{-- Mobile Bottom Navigation: 01 Liquid Glass (5 slots: 4 primary links + drawer toggle) --}}
     @if (($activeNav ?? '') !== 'landing')
     <div class="no-print lg:hidden salur-mobile-bottom-offset fixed bottom-0 inset-x-0 z-[1050] pointer-events-none px-3">
         <nav id="mobile-expand-nav"
              aria-label="Navigasi bawah seluler"
-             class="pointer-events-auto relative mx-auto max-w-md bg-white/95 backdrop-blur-md border border-[#DCE3E0] rounded-full shadow-[0_10px_28px_rgba(17,24,22,0.14)] p-1.5 grid grid-cols-5 items-stretch gap-1">
+             class="salur-liquid-dock pointer-events-auto relative mx-auto max-w-md rounded-full p-1.5 grid grid-cols-5 items-stretch gap-1">
+            <span id="mobile-glass-pill" class="salur-glass-pill" aria-hidden="true"></span>
             @php
                 $mobileQuick = [
                     ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
@@ -271,7 +272,7 @@
                    data-tab-id="{{ $m['id'] }}"
                    data-tab-idx="{{ $idx }}"
                    aria-label="{{ $m['label'] }}"
-                   class="salur-mob-tab relative {{ $isActive ? 'is-active' : '' }}"
+                   class="salur-mob-tab relative z-[1] {{ $isActive ? 'is-active' : '' }}"
                    @if($isActive) aria-current="page" @endif>
                     <span class="salur-mob-icon relative inline-flex items-center justify-center shrink-0">
                         <x-icon :name="$m['icon']" class="w-5 h-5" />
@@ -286,10 +287,12 @@
             @endforeach
             <button type="button"
                     id="mobile-menu-toggle"
+                    data-tab-id="lainnya"
+                    data-tab-idx="4"
                     aria-label="Buka menu navigasi lainnya"
                     aria-expanded="false"
                     aria-controls="mobile-nav-drawer"
-                    class="salur-mob-tab relative {{ $isMoreActive ? 'is-active' : '' }}">
+                    class="salur-mob-tab relative z-[1] {{ $isMoreActive ? 'is-active' : '' }}">
                 <span class="salur-mob-icon relative inline-flex items-center justify-center shrink-0">
                     <x-icon name="menu" class="w-5 h-5" />
                 </span>
@@ -300,28 +303,28 @@
     @endif
 
     {{-- Mobile Full Drawer (Smooth Slide, always above Leaflet) --}}
-    <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-[1100] bg-black/40"></div>
-    <aside id="mobile-nav-drawer" aria-label="Menu lengkap" aria-hidden="true" class="hidden fixed top-0 right-0 bottom-0 z-[1200] w-72 max-w-[85vw] bg-white shadow-xl flex flex-col">
-        <div class="px-4 py-3 border-b border-[#E2E7E5] flex items-center justify-between">
-            <span class="font-bold text-sm text-[#111816]">Menu SALUR.AI</span>
-            <button type="button" id="mobile-menu-close" aria-label="Tutup menu" class="w-10 h-10 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
+    <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 z-[1100] bg-[#111816]/35 backdrop-blur-[2px]"></div>
+    <aside id="mobile-nav-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" aria-hidden="true" class="hidden fixed top-0 right-0 bottom-0 z-[1200] w-72 max-w-[85vw] bg-white shadow-[0_0_40px_rgba(17,24,22,0.18)] flex flex-col">
+        <div class="px-4 py-3.5 border-b border-[#E2E7E5] flex items-center justify-between">
+            <span id="mobile-drawer-title" class="font-semibold text-sm text-[#111816]">Menu SALUR.AI</span>
+            <button type="button" id="mobile-menu-close" aria-label="Tutup menu" class="w-10 h-10 inline-flex items-center justify-center rounded-[10px] hover:bg-[#EEF1F0] transition-colors">
                 <x-icon name="x" class="w-5 h-5" />
             </button>
         </div>
-        <div class="flex-1 overflow-y-auto p-3 space-y-4">
+        <div class="flex-1 overflow-y-auto p-3 space-y-5">
             <div>
-                <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Portal &amp; Transparansi</p>
+                <p class="px-3 mb-1.5 text-[11px] font-semibold text-[#5F6E69]">Portal &amp; Transparansi</p>
                 @foreach ($publicNav as $item)
-                    <a href="{{ $item['href'] }}" class="flex items-center gap-3 px-3 py-3 rounded-[8px] text-sm font-medium {{ $currentNav === $item['id'] ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F]' }}">
+                    <a href="{{ $item['href'] }}" class="flex items-center gap-3 px-3 py-3 rounded-[10px] text-sm font-medium transition-colors {{ $currentNav === $item['id'] ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F] hover:bg-[#F5F7F6]' }}">
                         <x-icon :name="$item['icon']" class="w-4 h-4" />
                         <span>{{ $item['label'] }}</span>
                     </a>
                 @endforeach
             </div>
             <div>
-                <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Operasional Posko</p>
+                <p class="px-3 mb-1.5 text-[11px] font-semibold text-[#5F6E69]">Operasional Posko</p>
                 @foreach ($opsNav as $item)
-                    <a href="{{ $item['href'] }}" class="flex items-center justify-between px-3 py-3 rounded-[8px] text-sm font-medium {{ $currentNav === $item['id'] ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F]' }}">
+                    <a href="{{ $item['href'] }}" class="flex items-center justify-between px-3 py-3 rounded-[10px] text-sm font-medium transition-colors {{ $currentNav === $item['id'] ? 'bg-[#ECF6F4] text-[#0F4C45] font-semibold' : 'text-[#46544F] hover:bg-[#F5F7F6]' }}">
                         <span class="flex items-center gap-3">
                             <x-icon :name="$item['icon']" class="w-4 h-4" />
                             <span>{{ $item['label'] }}</span>
@@ -334,7 +337,7 @@
             </div>
         </div>
         @auth
-            <div class="p-3 border-t border-[#E2E7E5] bg-[#F7F8F7]">
+            <div class="p-3 border-t border-[#E2E7E5] bg-[#F9FAF9]">
                 <div class="flex items-center gap-2.5 mb-2.5 px-1">
                     <span class="w-8 h-8 rounded-full bg-[#0F4C45] text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
@@ -346,7 +349,7 @@
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="w-full inline-flex items-center justify-center rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-bold text-[#B91C1C]">
+                    <button type="submit" class="w-full inline-flex items-center justify-center rounded-[8px] border border-[#FCA5A5] bg-[#FEF2F2] hover:bg-[#FEE2E2] px-3 py-2.5 text-xs font-bold text-[#B91C1C] transition-colors">
                         Keluar Akun
                     </button>
                 </form>
@@ -355,11 +358,11 @@
     </aside>
 
     {{-- Reusable Custom Confirmation / Prompt Modal (replaces native confirm/prompt) --}}
-    <div id="salur-confirm-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-black/45 p-4" role="dialog" aria-modal="true" aria-labelledby="scm-title">
-        <div class="bg-white rounded-[12px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-xl">
+    <div id="salur-confirm-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="scm-title">
+        <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
             <div class="flex items-start justify-between gap-3">
                 <h2 id="scm-title" class="text-base font-bold text-[#111816]">Konfirmasi Tindakan</h2>
-                <button type="button" id="scm-close-btn" aria-label="Tutup dialog" class="w-8 h-8 inline-flex items-center justify-center rounded-[6px] hover:bg-[#EEF1F0] text-[#46544F] shrink-0">
+                <button type="button" id="scm-close-btn" aria-label="Tutup dialog" class="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0] text-[#46544F] shrink-0 transition-colors">
                     <x-icon name="x" class="w-4 h-4" />
                 </button>
             </div>
