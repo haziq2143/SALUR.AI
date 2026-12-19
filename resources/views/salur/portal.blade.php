@@ -29,6 +29,9 @@
         .phone-shell.is-active { filter:drop-shadow(34px 44px 28px rgba(23,19,14,.30)); }
         @keyframes phone-float { 0%,100% { margin-top:0 } 50% { margin-top:-10px } }
         .phone-shell { animation:phone-float 4.8s ease-in-out infinite; }
+        @keyframes pin-card-float { 0%,100% { transform:translateY(0) rotate(var(--card-r,0deg)) } 50% { transform:translateY(-12px) rotate(var(--card-r,0deg)) } }
+        .hero-floating-card { animation:pin-card-float 5s ease-in-out infinite; box-shadow:0 18px 45px rgba(23,19,14,.14); backdrop-filter:blur(10px); }
+        .hero-floating-card:nth-of-type(2n) { animation-delay:-2.2s; }
         #phone-dock { perspective:1200px; }
         .dock-phone { left:50%; top:48%; width:210px; transform:translate(-50%,-50%) rotateY(-14deg) rotateX(3deg) rotateZ(2deg); transform-style:preserve-3d; filter:drop-shadow(22px 32px 22px rgba(23,19,14,.28)); animation:phone-float 5s ease-in-out infinite; }
         .story-diorama { perspective:900px; transform-style:preserve-3d; }
@@ -125,9 +128,22 @@
                 </div>
             </div>
 
-            <div id="hero-device" class="relative min-h-[520px] overflow-hidden bg-[#dfe2df]">
-                <div class="absolute inset-0 bg-[radial-gradient(circle_at_55%_38%,#ffffff_0%,#eef1ef_45%,#d7dcda_100%)]"></div>
-                <div class="absolute left-[10%] top-[13%] h-20 w-20 rounded-full border border-[#1557d6]/30"></div>
+            <div id="hero-device" class="relative min-h-[520px] overflow-hidden bg-[#ebeae4]">
+                <div class="absolute inset-0 bg-[radial-gradient(circle_at_55%_38%,#ffffff_0%,#f5f4ef_52%,#deddd5_100%)]"></div>
+                <div class="hero-floating-card absolute left-[4%] top-[16%] z-20 rounded-[18px] border border-white/80 bg-white/90 p-4" style="--card-r:-4deg">
+                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#1557d6]">Posko prioritas</p>
+                    <p class="mt-1 text-sm font-bold text-[#17130e]">Sukamaju</p>
+                    <div class="mt-3 flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-[#c2410c]"></span><span class="text-[10px] text-[#686158]">3 kebutuhan kritis</span></div>
+                </div>
+                <div class="hero-floating-card absolute right-[3%] top-[28%] z-20 rounded-[18px] border border-white/80 bg-white/90 p-4" style="--card-r:5deg">
+                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#1557d6]">Hari ini</p>
+                    <p class="mt-1 text-lg font-bold text-[#17130e]">Rp0</p>
+                    <p class="text-[10px] text-[#686158]">redistribusi tersedia</p>
+                </div>
+                <div class="hero-floating-card absolute bottom-[8%] left-[6%] z-20 rounded-[18px] border border-white/80 bg-[#17130e]/90 p-4 text-white" style="--card-r:3deg">
+                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#f4c95d]">Status keputusan</p>
+                    <p class="mt-1 text-sm font-bold">Menunggu tinjauan</p>
+                </div>
                 <div class="phone-shell absolute md:w-[250px] lg:w-[280px]">
                     <div class="rounded-[38px] border-[7px] border-[#17130e] bg-white p-2 shadow-2xl">
                         <div class="phone-screen relative h-[500px] overflow-hidden rounded-[30px] bg-[#f4f7f6]">
