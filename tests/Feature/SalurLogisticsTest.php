@@ -362,4 +362,35 @@ class SalurLogisticsTest extends TestCase
             $this->get($url)->assertOk();
         }
     }
+
+    /** @test Live map endpoint returns real Cilegon bounds, distance_km, and strips vulnerable_groups for DONOR */
+    public function test_map_live_endpoint_coordinates_and_donor_privacy(): void
+    {
+        $campaign = $this->bootstrapSession('COORDINATOR');
+        app(AllocationOrchestratorService::class)->run($campaign);
+
+        $res = $this->getJson('/api/map/live')->assertOk();
+        $poskos = $res->json('poskos');
+        $this->assertCount(3, $poskos);
+
+        foreach ($poskos as $p) {
+            // Must sit inside Kota Cilegon bounds (-5.873..-6.068 S, 105.901..106.086 E)
+            $this->assertGreaterThan(-6.07, $p['latitude']);
+            $this->assertLessThan(-5.87, $p['latitude']);
+            $this->assertGreaterThan(105.90, $p['longitude']);
+            $this->assertLessThan(106.09, $p['longitude']);
+        }
+
+        $transfers = $res->json('transfers');
+        $this->assertNotEmpty($transfers);
+        $this->assertNotNull($transfers[0]['distance_km']);
+        $this->assertNotNull($transfers[0]['catalog_item_id']);
+
+        // Donor privacy check
+        $this->withSession(['demo_role' => 'DONOR']);
+        $donorPoskos = $this->getJson('/api/map/live')->assertOk()->json('poskos');
+        foreach ($donorPoskos as $p) {
+            $this->assertNull($p['vulnerable_groups']);
+        }
+    }
 }
