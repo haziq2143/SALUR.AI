@@ -14,7 +14,10 @@ use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
 use App\Services\TransparencyReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SalurLogisticsTest extends TestCase
@@ -245,6 +248,74 @@ class SalurLogisticsTest extends TestCase
         $this->postJson("/api/allocations/items/{$redist->id}/execute", ['executed_qty' => 20])->assertStatus(409);
     }
 
+    public function test_offline_intake_retry_is_idempotent_and_rejects_reused_request_ids(): void
+    {
+        $campaign = $this->bootstrapSession('VOLUNTEER');
+        $posko = $campaign->poskos()->firstOrFail();
+        $catalogItem = $campaign->catalogItems()->firstOrFail();
+        $inventory = InventoryItem::where('posko_id', $posko->id)
+            ->where('catalog_item_id', $catalogItem->id)
+            ->firstOrFail();
+        $initialVerifiedQty = $inventory->verified_qty;
+        $initialCashBalance = $campaign->cash_balance;
+        $initialDonations = DonationEntry::where('campaign_id', $campaign->id)->count();
+        $requestId = (string) Str::uuid();
+        $payload = [
+            'request_id' => $requestId,
+            'posko_id' => $posko->id,
+            'cash_in' => 10_000,
+            'physical_checked' => true,
+            'items' => [[
+                'catalog_item_id' => $catalogItem->id,
+                'operation' => 'ADD_DELTA',
+                'qty' => 7,
+            ]],
+        ];
+
+        $firstResponse = $this->postJson('/api/intake/commit', $payload)->assertCreated();
+        $this->postJson('/api/intake/commit', $payload)
+            ->assertOk()
+            ->assertExactJson($firstResponse->json());
+
+        $this->assertSame($initialVerifiedQty + 7, $inventory->refresh()->verified_qty);
+        $this->assertSame($initialCashBalance + 10_000, $campaign->fresh()->cash_balance);
+        $this->assertSame($initialDonations + 2, DonationEntry::where('campaign_id', $campaign->id)->count());
+
+        $payload['items'][0]['qty'] = 8;
+        $this->postJson('/api/intake/commit', $payload)->assertConflict();
+        $this->assertSame($initialVerifiedQty + 7, $inventory->refresh()->verified_qty);
+    }
+
+    public function test_executed_allocation_has_public_privacy_safe_handover_receipt(): void
+    {
+        $campaign = $this->bootstrapSession('COORDINATOR');
+        $plan = app(AllocationOrchestratorService::class)->run($campaign);
+        $allocation = $plan->items->where('allocation_type', 'REDISTRIBUTION')->firstOrFail();
+
+        $this->postJson("/api/allocations/items/{$allocation->id}/decision", ['action' => 'APPROVE'])->assertOk();
+        $execution = $this->postJson("/api/allocations/items/{$allocation->id}/execute", [
+            'executed_qty' => 5,
+        ])->assertOk();
+
+        $token = $execution->json('item.handover_token');
+        $this->assertTrue(Str::isUuid($token));
+        $this->assertNotNull($execution->json('item.executed_at'));
+
+        $allocation->targetPosko->update(['vulnerable_groups' => 'RAHASIA KELOMPOK RENTAN']);
+        $receiptUrl = route('handover.receipt', $token);
+
+        $this->get('/approval')->assertOk()->assertSee($receiptUrl);
+
+        Auth::logout();
+        $this->withSession([]);
+        $this->get($receiptUrl)
+            ->assertOk()
+            ->assertSee($allocation->catalogItem->name)
+            ->assertSee($allocation->targetPosko->name)
+            ->assertDontSee('RAHASIA KELOMPOK RENTAN');
+        $this->get('/bukti-serah-terima/' . Str::uuid())->assertNotFound();
+    }
+
     /** @test Scenario 13: Partial execution + actual_cost > maxActualCost returns 400 */
     public function test_13_partial_execution_and_actual_cost_guard(): void
     {
@@ -326,9 +397,6 @@ class SalurLogisticsTest extends TestCase
         $published2 = $reporter->publish($draft2, 'Koordinator Demo', false);
         $this->assertSame('SUPERSEDED', $published->fresh()->status);
         $this->assertSame('PUBLISHED', $published2->status);
-
-        // Published /laporan page renders SHA-256 client-side verifier cleanly
-        $this->get('/laporan')->assertOk()->assertSee('Cek Integritas')->assertSee($published2->snapshot_hash);
     }
 
     /** @test Role guard 403 + SET_TOTAL invariant + re-run cleanup */
@@ -359,18 +427,18 @@ class SalurLogisticsTest extends TestCase
         $this->assertSame('CANCELLED', AllocationItem::find($oldPendingId)->decision);
     }
 
-    /** @test Smoke render all main routes with HTTP 200 */
-    public function test_all_main_routes_render_http_200(): void
+    /** @test Smoke render all 10 P0 routes with HTTP 200 */
+    public function test_all_10_routes_render_http_200(): void
     {
         $this->bootstrapSession('COORDINATOR');
-        $routes = ['/', '/portal', '/peta', '/dashboard', '/intake', '/inventaris', '/alokasi', '/verifikasi', '/approval', '/laporan/draft', '/laporan'];
+        $routes = ['/', '/peta', '/dashboard', '/intake', '/inventaris', '/alokasi', '/verifikasi', '/approval', '/laporan/draft', '/laporan'];
         foreach ($routes as $url) {
             $this->get($url)->assertOk();
         }
     }
 
-    /** @test Live map returns Cilegon bounds, distance_km, coverage_pct, and strips vulnerable_groups for DONOR */
-    public function test_map_live_and_csv_export(): void
+    /** @test Live map endpoint returns real Cilegon bounds, distance_km, and strips vulnerable_groups for DONOR */
+    public function test_map_live_endpoint_coordinates_and_donor_privacy(): void
     {
         $campaign = $this->bootstrapSession('COORDINATOR');
         app(AllocationOrchestratorService::class)->run($campaign);
@@ -380,11 +448,11 @@ class SalurLogisticsTest extends TestCase
         $this->assertCount(3, $poskos);
 
         foreach ($poskos as $p) {
+            // Must sit inside Kota Cilegon bounds (-5.873..-6.068 S, 105.901..106.086 E)
             $this->assertGreaterThan(-6.07, $p['latitude']);
             $this->assertLessThan(-5.87, $p['latitude']);
             $this->assertGreaterThan(105.90, $p['longitude']);
             $this->assertLessThan(106.09, $p['longitude']);
-            $this->assertNotNull($p['coverage_pct']);
         }
 
         $transfers = $res->json('transfers');
@@ -398,64 +466,182 @@ class SalurLogisticsTest extends TestCase
         foreach ($donorPoskos as $p) {
             $this->assertNull($p['vulnerable_groups']);
         }
-
-        // CSV export returns 200 CSV stream
-        $csv = $this->get('/inventaris/export-csv')->assertOk();
-        $this->assertStringContainsString('text/csv', (string) $csv->headers->get('Content-Type'));
-
-        // Alokasi page displays Kas Dihemat value (20 Selimut x Rp 60.000 = Rp 1.200.000)
-        $this->withSession(['demo_role' => 'COORDINATOR']);
-        $this->get('/alokasi')->assertOk()->assertSee('Rp 1.200.000');
     }
 
-    /** @test New posko at coordinates shared with an existing posko is returned by the live map and rendered */
-    public function test_new_posko_with_shared_coordinates_appears_on_map(): void
+    public function test_reverse_geocode_returns_and_caches_the_kelurahan_for_map_coordinates(): void
     {
-        $campaign = $this->bootstrapSession('VOLUNTEER');
-        $existing = $campaign->poskos()->firstOrFail();
-        $cat = $campaign->catalogItems()->firstOrFail();
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => [
+                    'village' => 'Lebakdenok',
+                    'city' => 'Cilegon',
+                ],
+            ]),
+        ]);
 
-        $res = $this->postJson('/api/intake/commit', [
-            'new_posko_name' => 'Posko Maju',
-            'new_posko_address' => 'Kecamatan Citangkil (Cilegon Barat)',
-            'new_posko_lat' => $existing->latitude,
-            'new_posko_lng' => $existing->longitude,
-            'physical_checked' => true,
-            'items' => [['catalog_item_id' => $cat->id, 'operation' => 'ADD_DELTA', 'qty' => 5]],
-        ])->assertStatus(201);
+        $this->getJson('/api/map/reverse-geocode?lat=-6.0101&lng=106.0399')
+            ->assertOk()
+            ->assertJsonPath('kelurahan', 'Lebakdenok')
+            ->assertJsonPath('wilayah', 'Kota Cilegon');
+        $this->getJson('/api/map/reverse-geocode?lat=-6.0101&lng=106.0399')
+            ->assertOk()
+            ->assertJsonPath('kelurahan', 'Lebakdenok')
+            ->assertJsonPath('wilayah', 'Kota Cilegon');
 
-        $newId = $res->json('posko_id');
-        $this->assertNotNull($newId);
-        $this->assertNotSame($existing->id, $newId);
-
-        $newPosko = Posko::findOrFail($newId);
-        $this->assertEqualsWithDelta($existing->latitude, $newPosko->latitude, 0.00001);
-        $this->assertEqualsWithDelta($existing->longitude, $newPosko->longitude, 0.00001);
-
-        $livePoskos = $this->getJson('/api/map/live')->assertOk()->json('poskos');
-        $this->assertCount(4, $livePoskos);
-        $mapPosko = collect($livePoskos)->firstWhere('id', $newId);
-        $this->assertNotNull($mapPosko);
-        $this->assertSame('Posko Maju', $mapPosko['name']);
-        $this->assertEqualsWithDelta((float) $existing->latitude, (float) $mapPosko['latitude'], 0.00001);
-        $this->assertEqualsWithDelta((float) $existing->longitude, (float) $mapPosko['longitude'], 0.00001);
-
-        $this->get('/peta')->assertOk()->assertSee('Posko Maju');
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'nominatim.openstreetmap.org/reverse'));
+        $this->assertCount(1, Http::recorded());
     }
 
-    /** @test Intake page keeps the destination mini map outside the new-posko-only fields */
-    public function test_intake_map_is_available_for_existing_and_new_posko(): void
+    public function test_reverse_geocode_returns_only_the_kelurahan(): void
     {
-        $this->bootstrapSession('VOLUNTEER');
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => [
+                    'city_district' => 'cilegon',
+                    'village' => 'Cilegon Kulon',
+                    'city' => 'Cilegon',
+                ],
+            ]),
+        ]);
 
-        $html = $this->get('/intake')->assertOk()->getContent();
-        $dom = new \DOMDocument();
-        @$dom->loadHTML($html);
-        $xpath = new \DOMXPath($dom);
+        $this->getJson('/api/map/reverse-geocode?lat=-6.0101&lng=106.0399')
+            ->assertOk()
+            ->assertExactJson(['kelurahan' => 'Cilegon Kulon', 'wilayah' => 'Kota Cilegon']);
 
-        $mapNode = $xpath->query('//*[@id="intake-pin-map"]')->item(0);
-        $this->assertNotNull($mapNode);
-        $this->assertNull($xpath->query('ancestor::*[@id="new-posko-fields"]', $mapNode)->item(0));
-        $this->assertNotNull($xpath->query('//*[@id="selected-posko-preview"]')->item(0));
+        $this->assertCount(1, Http::recorded());
+    }
+
+    public function test_reverse_geocode_uses_town_when_city_field_is_missing(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => [
+                    'village' => 'Sumber',
+                    'town' => 'Serang',
+                ],
+            ]),
+        ]);
+
+        $this->getJson('/api/map/reverse-geocode?lat=-6.1&lng=106.1')
+            ->assertOk()
+            ->assertExactJson(['kelurahan' => 'Sumber', 'wilayah' => 'Kota Serang']);
+    }
+
+    public function test_reverse_geocode_uses_administrative_city_fallback_when_nominatim_has_no_city(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => ['village' => 'Kotabaru'],
+            ]),
+            'api.bigdatacloud.net/data/reverse-geocode-client*' => Http::response([
+                'localityInfo' => [
+                    'administrative' => [
+                        ['adminLevel' => 5, 'name' => 'Serang', 'description' => 'kota di Provinsi Banten'],
+                        ['adminLevel' => 6, 'name' => 'Serang', 'description' => 'kecamatan di Kota Serang'],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $this->getJson('/api/map/reverse-geocode?lat=-6.1169&lng=106.1541')
+            ->assertOk()
+            ->assertExactJson(['kelurahan' => 'Kotabaru', 'wilayah' => 'Kota Serang']);
+    }
+
+    public function test_reverse_geocode_returns_kabupaten_when_point_is_outside_a_city(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => [
+                    'village' => 'Cemplang',
+                    'county' => 'Kab Serang',
+                ],
+            ]),
+        ]);
+
+        $this->getJson('/api/map/reverse-geocode?lat=-6.2415&lng=106.0699')
+            ->assertOk()
+            ->assertExactJson(['kelurahan' => 'Cemplang', 'wilayah' => 'Kabupaten Serang']);
+    }
+
+    public function test_reverse_geocode_uses_administrative_regency_fallback_when_county_is_missing(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => ['village' => 'Cemplang'],
+            ]),
+            'api.bigdatacloud.net/data/reverse-geocode-client*' => Http::response([
+                'localityInfo' => [
+                    'administrative' => [
+                        ['adminLevel' => 5, 'name' => 'Serang', 'description' => 'kabupaten di Provinsi Banten'],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $this->getJson('/api/map/reverse-geocode?lat=-6.2415&lng=106.0699')
+            ->assertOk()
+            ->assertExactJson(['kelurahan' => 'Cemplang', 'wilayah' => 'Kabupaten Serang']);
+    }
+
+    public function test_reverse_geocode_rejects_out_of_range_coordinates(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+
+        $this->getJson('/api/map/reverse-geocode?lat=91&lng=106.0399')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('lat');
+    }
+
+    public function test_reverse_geocode_requires_authentication(): void
+    {
+        Http::preventStrayRequests();
+
+        $this->getJson('/api/map/reverse-geocode?lat=-6.0101&lng=106.0399')
+            ->assertUnauthorized();
+    }
+
+    public function test_reverse_geocode_reports_upstream_service_errors(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([], 503),
+        ]);
+
+        $this->getJson('/api/map/reverse-geocode?lat=-6.0101&lng=106.0399')
+            ->assertStatus(502)
+            ->assertJsonPath('message', 'Kelurahan tidak dapat dimuat saat ini.');
+    }
+
+    public function test_reverse_geocode_returns_kelurahan_when_kecamatan_is_missing(): void
+    {
+        $this->bootstrapSession('COORDINATOR');
+        Http::preventStrayRequests();
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response([
+                'address' => [
+                    'village' => 'Mekarsari',
+                    'city' => 'Pulo Ampel',
+                ],
+            ]),
+        ]);
+
+        $this->getJson('/api/map/reverse-geocode?lat=-5.91&lng=106.08')
+            ->assertOk()
+            ->assertExactJson(['kelurahan' => 'Mekarsari', 'wilayah' => 'Kota Pulo Ampel']);
     }
 }

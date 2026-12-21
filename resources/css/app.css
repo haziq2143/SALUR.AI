@@ -481,7 +481,8 @@
 .salur-pin-wrapper {
     background: transparent !important;
     border: none !important;
-    pointer-events: none !important;
+    pointer-events: auto !important;
+    cursor: pointer;
 }
 
 .salur-pin-stack {
@@ -515,6 +516,37 @@
 .salur-pin-safe { background-color: #059669; }
 .salur-pin-surplus { background-color: #2563EB; }
 .salur-pin-undefined { background-color: #475569; }
+
+.salur-map-picked-pin {
+    display: block;
+    width: 40px;
+    height: 48px;
+    filter: drop-shadow(0 3px 5px rgba(17, 24, 22, 0.35));
+    transition: transform 160ms ease, filter 160ms ease;
+}
+
+.salur-map-picked-pin:hover {
+    transform: translateY(-2px) scale(1.06);
+    filter: drop-shadow(0 5px 7px rgba(17, 24, 22, 0.38));
+}
+
+.salur-location-tooltip {
+    background: #FFFFFF;
+    color: #0F4C45;
+    border: 1px solid #C9D2CF;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    max-width: 220px;
+    white-space: normal;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(17, 24, 22, 0.18);
+}
+
+.salur-location-tooltip.leaflet-tooltip-top::before {
+    border-top-color: #FFFFFF;
+}
 
 @keyframes salur-pulse-critical {
     0% { box-shadow: 0 2px 8px rgba(17, 24, 22, 0.28), 0 0 0 0 rgba(220, 38, 38, 0.52); }

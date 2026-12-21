@@ -193,7 +193,20 @@
                                 <td class="px-3 py-2.5">{{ $c->allocation_type }}</td>
                                 <td class="px-3 py-2.5 text-right tabular-nums">{{ $c->executed_qty ?? '-' }} {{ $c->catalogItem->base_unit }}</td>
                                 <td class="px-3 py-2.5 text-right tabular-nums">{{ $c->actual_cost !== null ? \App\Services\LogisticsCalculator::formatRupiah((int) $c->actual_cost) : '-' }}</td>
-                                <td class="px-4 py-2.5"><x-status-badge :status="$c->decision" /></td>
+                                <td class="px-4 py-2.5">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <x-status-badge :status="$c->decision" />
+                                        @if ($c->decision === 'EXECUTED' && $c->handover_token)
+                                            <button type="button"
+                                                    data-show-handover
+                                                    data-handover-url="{{ route('handover.receipt', $c->handover_token) }}"
+                                                    data-handover-title="{{ $c->executed_qty }} {{ $c->catalogItem->base_unit }} {{ $c->catalogItem->name }}"
+                                                    class="btn-secondary min-h-[30px] px-2 py-1 text-[11px]">
+                                                QR Bukti
+                                            </button>
+                                        @endif
+                                    </div>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -201,6 +214,22 @@
             </div>
         @endif
     </section>
+
+    {{-- Handover QR Modal --}}
+    <div id="handover-qr-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="handover-qr-title">
+        <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-sm p-5 space-y-4 text-center shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
+            <div class="flex items-center justify-between gap-3 text-left">
+                <h2 id="handover-qr-title" class="text-base font-bold text-[#111816]">QR Bukti Serah Terima</h2>
+                <button type="button" data-close-modal="handover-qr-modal" aria-label="Tutup QR" class="w-9 h-9 inline-flex items-center justify-center rounded-[8px] hover:bg-[#EEF1F0]">
+                    <x-icon name="x" class="w-4 h-4" />
+                </button>
+            </div>
+            <p id="handover-qr-item" class="text-xs font-semibold text-[#46544F]"></p>
+            <canvas id="handover-qr-canvas" class="mx-auto rounded-[8px] border border-[#E2E7E5] p-2" aria-label="QR untuk membuka bukti serah terima"></canvas>
+            <a id="handover-qr-link" href="#" target="_blank" rel="noopener noreferrer" class="block break-all text-xs text-[#0F4C45] underline"></a>
+            <p class="text-[11px] leading-relaxed text-[#5F6E69]">Pindai untuk membuka catatan eksekusi publik. Nama donatur dan data kelompok rentan tidak ditampilkan.</p>
+        </div>
+    </div>
 
     {{-- Edit & Approve Modal --}}
     <div id="edit-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
@@ -329,6 +358,24 @@
         document.querySelectorAll('[data-close-modal]').forEach((btn) =>
             btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal).classList.add('hidden'))
         );
+
+        const handoverQrModal = document.getElementById('handover-qr-modal');
+        document.querySelectorAll('[data-show-handover]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const url = btn.dataset.handoverUrl;
+                document.getElementById('handover-qr-item').textContent = btn.dataset.handoverTitle;
+                const link = document.getElementById('handover-qr-link');
+                link.href = url;
+                link.textContent = url;
+                handoverQrModal.classList.remove('hidden');
+
+                try {
+                    await window.SalurApp.renderQrCode(document.getElementById('handover-qr-canvas'), url);
+                } catch (error) {
+                    window.SalurApp.showToast(`QR gagal dibuat: ${error.message}`, 'error');
+                }
+            });
+        });
 
         // Edit Modal
         const editModal = document.getElementById('edit-modal');

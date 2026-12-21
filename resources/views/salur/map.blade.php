@@ -12,10 +12,9 @@
         <x-icon name="refresh-cw" class="w-3.5 h-3.5" />
         <span>Segarkan</span>
     </button>
-    <div id="map-mode-switch" class="salur-split-switch" data-mode="map" role="group" aria-label="Pilih mode tampilan peta">
-        <span class="salur-split-thumb" aria-hidden="true"></span>
-        <button type="button" id="btn-mode-map" class="salur-split-btn text-white">Peta Interaktif</button>
-        <button type="button" id="btn-mode-list" class="salur-split-btn text-[#46544F] hover:text-[#111816]">Daftar Posko</button>
+    <div class="inline-flex rounded-[6px] border border-[#C9D2CF] bg-white p-0.5" role="group" aria-label="Pilih mode tampilan peta">
+        <button type="button" id="btn-mode-map" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-[#0F4C45] text-white">Peta Interaktif</button>
+        <button type="button" id="btn-mode-list" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold text-[#46544F] hover:bg-[#EEF1F0]">Mode Daftar Posko</button>
     </div>
 @endsection
 
@@ -66,6 +65,9 @@
                     Tile peta eksternal tidak dapat dimuat (koneksi dibatasi atau offline). Gunakan <strong>Mode Daftar Posko</strong> di kanan atau di bawah untuk membaca status seluruh posko.
                 </div>
                 <div id="salur-map" class="w-full h-[460px] bg-[#EEF1F0]" role="region" aria-label="Peta interaktif lokasi posko"></div>
+                <p id="map-location-status" class="px-4 py-2.5 border-t border-[#E2E7E5] text-xs text-[#5F6E69]" aria-live="polite">
+                    Klik peta atau pin untuk melihat kelurahan.
+                </p>
             </div>
 
             <div id="list-panel" class="hidden surface-card overflow-hidden">
@@ -93,7 +95,7 @@
         <aside class="lg:col-span-4 surface-card p-5" aria-live="polite" id="posko-inspector">
             <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#E2E7E5]">
                 <div>
-                    <p class="text-[11px] font-semibold text-[#5F6E69]">Inspektor Posko</p>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5F6E69]">Inspektor Posko</p>
                     <h2 class="text-base font-bold text-[#111816] mt-0.5" id="insp-name">Pilih salah satu posko</h2>
                     <p class="text-xs text-[#5F6E69]" id="insp-addr">Klik penanda pada peta atau baris pada mode daftar.</p>
                 </div>
@@ -105,6 +107,10 @@
                     <span class="text-[#5F6E69]">Jumlah Pengungsi</span>
                     <span class="font-semibold text-[#111816] tabular-nums" id="insp-kk">0 KK</span>
                 </div>
+                <div class="flex justify-between gap-3">
+                    <span class="text-[#5F6E69]">Lokasi</span>
+                    <span class="font-medium text-[#111816] text-right" id="insp-location">Mencari...</span>
+                </div>
                 @if ($activeRole !== 'DONOR')
                     <div class="flex justify-between gap-3">
                         <span class="text-[#5F6E69] shrink-0">Kelompok Rentan</span>
@@ -115,12 +121,9 @@
                     <span class="text-[#5F6E69]">Koordinat</span>
                     <span class="font-mono text-[11px] text-[#46544F]" id="insp-coords">-</span>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center justify-between gap-2 pt-1">
                     <button type="button" id="btn-focus-posko" class="text-[11px] font-semibold text-[#0F4C45] hover:underline">Fokus di Peta</button>
-                    <div class="flex items-center gap-3">
-                        <a id="insp-osm-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#1D4ED8] hover:underline">OpenStreetMap</a>
-                        <a id="insp-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#047857] hover:underline">Rute Google Maps</a>
-                    </div>
+                    <a id="insp-osm-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-[#1D4ED8] hover:underline">Buka di OpenStreetMap</a>
                 </div>
             </div>
 
@@ -157,8 +160,13 @@
             let mapInstance = null;
             let markerLayer = null;
             let transferLayer = null;
+            let pickedLocationMarker = null;
             let hasFittedOnce = false;
             let isRefreshing = false;
+            const locationCache = new Map();
+            let locationLookupId = 0;
+            let reverseLookupQueue = Promise.resolve();
+            let lastReverseLookupAt = 0;
 
             const statusMeta = (status) => {
                 const table = {
@@ -178,6 +186,65 @@
             };
 
             const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+            const lookupLocation = (lat, lng) => {
+                const key = `${Number(lat).toFixed(5)},${Number(lng).toFixed(5)}`;
+                if (locationCache.has(key)) return locationCache.get(key);
+
+                const request = reverseLookupQueue.then(async () => {
+                    const waitMs = Math.max(0, 1100 - (Date.now() - lastReverseLookupAt));
+                    if (waitMs > 0) await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+                    lastReverseLookupAt = Date.now();
+                    return window.SalurApp.apiFetch(`/api/map/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+                }).then((data) => ({
+                    kelurahan: data.kelurahan || null,
+                    wilayah: data.wilayah || null,
+                }));
+                locationCache.set(key, request);
+                reverseLookupQueue = request.catch(() => {});
+                request.catch(() => locationCache.delete(key));
+
+                return request;
+            };
+
+            const locationSummary = (location) => [
+                location.kelurahan ? `Kelurahan ${location.kelurahan}` : null,
+                location.wilayah,
+            ].filter(Boolean).join(' · ');
+
+            const bindLocationTooltip = (marker, label) => {
+                marker.bindTooltip(esc(label), {
+                    direction: 'top',
+                    offset: [0, -30],
+                    className: 'salur-location-tooltip',
+                    permanent: true,
+                }).openTooltip();
+            };
+
+            const showLocationTooltip = (marker, location) => {
+                bindLocationTooltip(marker, locationSummary(location) || 'Kelurahan belum teridentifikasi');
+            };
+
+            const showLocation = async (lat, lng) => {
+                const lookupId = ++locationLookupId;
+                const status = document.getElementById('map-location-status');
+                if (status) status.textContent = `Mencari wilayah di sekitar ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}...`;
+
+                try {
+                    const location = await lookupLocation(lat, lng);
+                    if (lookupId !== locationLookupId) return location;
+                    if (status) {
+                        const summary = locationSummary(location);
+                        status.textContent = summary
+                            ? `${summary} · ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`
+                            : `Kelurahan belum teridentifikasi · ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+                    }
+                    return location;
+                } catch {
+                    if (lookupId === locationLookupId && status) status.textContent = 'Wilayah belum dapat dimuat. Coba pilih titik lagi.';
+                    return { kelurahan: null, wilayah: null };
+                }
+            };
 
             const renderFallbackList = () => {
                 const listEl = document.getElementById('posko-fallback-list');
@@ -217,28 +284,34 @@
                     `<span class="inline-flex items-center px-2.5 py-1 rounded-[6px] border text-xs font-semibold" style="background:${m.bg};border-color:${m.border};color:${m.text}">${esc(eff)}</span>`;
                 document.getElementById('insp-meta').classList.remove('hidden');
                 document.getElementById('insp-kk').textContent = `${p.headcount_kk} KK`;
+                const locationEl = document.getElementById('insp-location');
                 if (!isDonor && document.getElementById('insp-vuln')) {
                     document.getElementById('insp-vuln').textContent = p.vulnerable_groups || 'Tidak tercatat';
                 }
                 const hasCoords = p.latitude !== null && p.longitude !== null;
+                if (hasCoords) {
+                    if (locationEl) locationEl.textContent = 'Mencari...';
+                    lookupLocation(p.latitude, p.longitude).then((location) => {
+                        if (locationEl && Number(selectedPoskoId) === Number(p.id)) {
+                            locationEl.textContent = locationSummary(location) || 'Tidak teridentifikasi';
+                        }
+                    }).catch(() => {
+                        if (locationEl && Number(selectedPoskoId) === Number(p.id)) {
+                            locationEl.textContent = 'Gagal memuat kelurahan';
+                        }
+                    });
+                } else if (locationEl) {
+                    locationEl.textContent = 'Belum ada koordinat';
+                }
                 document.getElementById('insp-coords').textContent =
                     hasCoords ? `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}` : 'Belum ada koordinat';
                 const osmLink = document.getElementById('insp-osm-link');
-                const gmapsLink = document.getElementById('insp-gmaps-link');
                 if (osmLink) {
                     if (hasCoords) {
                         osmLink.href = `https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=16/${p.latitude}/${p.longitude}`;
                         osmLink.classList.remove('hidden');
                     } else {
                         osmLink.classList.add('hidden');
-                    }
-                }
-                if (gmapsLink) {
-                    if (hasCoords) {
-                        gmapsLink.href = `https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`;
-                        gmapsLink.classList.remove('hidden');
-                    } else {
-                        gmapsLink.classList.add('hidden');
                     }
                 }
 
@@ -278,57 +351,44 @@
                 }).join('');
             };
 
-            const coordinateKeyOf = (p) => `${Number(p.latitude).toFixed(5)},${Number(p.longitude).toFixed(5)}`;
-
-            const stackOffsets = (count) => {
-                if (count <= 1) return [[0, 0]];
-                if (count === 2) return [[-26, -6], [26, 8]];
-                const radius = count <= 4 ? 30 : 38;
-                return Array.from({ length: count }, (_, i) => {
-                    const angle = ((-90 + (360 / count) * i) * Math.PI) / 180;
-                    return [Math.cos(angle) * radius, Math.sin(angle) * radius * 0.72];
-                });
-            };
-
             const renderMarkers = (fitBounds = false) => {
                 if (!mapInstance || !markerLayer) return;
                 markerLayer.clearLayers();
                 transferLayer.clearLayers();
 
                 const bounds = [];
-                const coordinateGroups = new Map();
-                poskos.forEach((p) => {
-                    if (p.latitude === null || p.longitude === null) return;
-                    const key = coordinateKeyOf(p);
-                    if (!coordinateGroups.has(key)) coordinateGroups.set(key, []);
-                    coordinateGroups.get(key).push(p.id);
-                });
-                const offsetByCoordinate = new Map();
-                coordinateGroups.forEach((ids, key) => {
-                    const offsets = stackOffsets(ids.length);
-                    ids.forEach((id, i) => offsetByCoordinate.set(`${key}:${id}`, offsets[i]));
-                });
-
                 poskos.forEach((p) => {
                     if (p.latitude === null || p.longitude === null) return;
                     const eff = effectiveStatus(p);
                     const sm = statusMeta(eff);
-                    const coordinateKey = coordinateKeyOf(p);
-                    const [offsetX, offsetY] = offsetByCoordinate.get(`${coordinateKey}:${p.id}`) || [0, 0];
-                    const stackedCount = coordinateGroups.get(coordinateKey)?.length || 1;
                     const icon = L.divIcon({
                         className: 'salur-pin-wrapper',
-                        html: `<div class="salur-pin-stack flex flex-col items-center" style="transform: translate(${offsetX}px, ${offsetY}px)"><div class="salur-pin ${sm.cls}" aria-label="${esc(p.name)}: ${esc(eff)}">${sm.sym}</div><span class="salur-pin-label">${esc(p.name)}</span></div>`,
+                        html: `<div class="flex flex-col items-center"><div class="salur-pin ${sm.cls}" aria-label="${esc(p.name)}: ${esc(eff)}">${sm.sym}</div><span class="salur-pin-label">${esc(p.name)}</span></div>`,
                         iconSize: [96, 54],
                         iconAnchor: [48, 22],
                     });
-                    const marker = L.marker([p.latitude, p.longitude], {
-                        icon,
-                        title: stackedCount > 1
-                            ? `${p.name} — ${eff} (koordinat sama dengan ${stackedCount - 1} posko lain)`
-                            : `${p.name} — ${eff}`,
-                    }).addTo(markerLayer);
-                    marker.on('click', () => renderInspector(p.id));
+                    const marker = L.marker([p.latitude, p.longitude], { icon }).addTo(markerLayer);
+                    lookupLocation(p.latitude, p.longitude).then((location) => {
+                        if (markerLayer.hasLayer(marker)) {
+                            showLocationTooltip(marker, location);
+                        }
+                    }).catch(() => {
+                        if (markerLayer.hasLayer(marker)) {
+                            bindLocationTooltip(marker, 'Kelurahan gagal dimuat');
+                        }
+                    });
+                    marker.on('click', async () => {
+                        markerLayer.eachLayer((otherMarker) => {
+                            if (otherMarker !== marker) otherMarker.closeTooltip();
+                        });
+                        if (pickedLocationMarker) {
+                            pickedLocationMarker.remove();
+                            pickedLocationMarker = null;
+                        }
+                        renderInspector(p.id);
+                        const location = await showLocation(p.latitude, p.longitude);
+                        showLocationTooltip(marker, location);
+                    });
                     bounds.push([p.latitude, p.longitude]);
                 });
 
@@ -353,15 +413,9 @@
                 });
 
                 if (fitBounds && bounds.length > 0 && !hasFittedOnce) {
-                    mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+                    mapInstance.fitBounds(bounds, { padding: [55, 55], maxZoom: 14 });
                     hasFittedOnce = true;
                 }
-            };
-
-            const syncZoomLabelMode = () => {
-                const mapEl = document.getElementById('salur-map');
-                if (!mapInstance || !mapEl) return;
-                mapEl.classList.toggle('salur-map-compact', mapInstance.getZoom() < 12);
             };
 
             const setSyncStatus = (text, ok = true) => {
@@ -412,22 +466,20 @@
             const btnMap = document.getElementById('btn-mode-map');
             const btnList = document.getElementById('btn-mode-list');
 
-            const modeSwitch = document.getElementById('map-mode-switch');
             const setMode = (mode) => {
-                if (modeSwitch) modeSwitch.dataset.mode = mode;
                 if (mode === 'list') {
                     mapPanel.classList.add('hidden');
                     listPanel.classList.remove('hidden');
-                    btnList.classList.add('text-white');
+                    btnList.classList.add('bg-[#0F4C45]', 'text-white');
                     btnList.classList.remove('text-[#46544F]');
-                    btnMap.classList.remove('text-white');
+                    btnMap.classList.remove('bg-[#0F4C45]', 'text-white');
                     btnMap.classList.add('text-[#46544F]');
                 } else {
                     listPanel.classList.add('hidden');
                     mapPanel.classList.remove('hidden');
-                    btnMap.classList.add('text-white');
+                    btnMap.classList.add('bg-[#0F4C45]', 'text-white');
                     btnMap.classList.remove('text-[#46544F]');
-                    btnList.classList.remove('text-white');
+                    btnList.classList.remove('bg-[#0F4C45]', 'text-white');
                     btnList.classList.add('text-[#46544F]');
                     window.setTimeout(() => mapInstance?.invalidateSize(), 120);
                 }
@@ -479,9 +531,29 @@
                     tiles.addTo(mapInstance);
                     markerLayer = L.layerGroup().addTo(mapInstance);
                     transferLayer = L.layerGroup().addTo(mapInstance);
-                    mapInstance.on('zoomend', syncZoomLabelMode);
+                    mapInstance.on('click', async (event) => {
+                        const point = event.latlng;
+                        markerLayer.eachLayer((marker) => marker.closeTooltip());
+                        if (!pickedLocationMarker) {
+                            pickedLocationMarker = L.marker(point, {
+                                icon: L.divIcon({
+                                    className: 'salur-pin-wrapper',
+                                    html: `<svg class="salur-map-picked-pin" viewBox="0 0 40 48" role="img" aria-label="Pin lokasi pilihan"><path d="M20 46s16-15.7 16-28A16 16 0 1 0 4 18c0 12.3 16 28 16 28Z" fill="#0F766E" stroke="#FFFFFF" stroke-width="3"/><circle cx="20" cy="18" r="6" fill="#FFFFFF"/></svg>`,
+                                    iconSize: [40, 48],
+                                    iconAnchor: [20, 46],
+                                }),
+                                title: 'Titik pilihan',
+                            }).addTo(mapInstance);
+                        } else {
+                            pickedLocationMarker.setLatLng(point);
+                        }
+
+                        const location = await showLocation(point.lat, point.lng);
+                        if (pickedLocationMarker?.getLatLng().equals(point)) {
+                            showLocationTooltip(pickedLocationMarker, location);
+                        }
+                    });
                     renderMarkers(true);
-                    syncZoomLabelMode();
                 } catch {
                     document.getElementById('leaflet-map-fallback').classList.remove('hidden');
                     setMode('list');
@@ -499,9 +571,6 @@
             }, 15000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) fetchLiveData(false);
-            });
-            window.addEventListener('salur:sidebar-toggled', () => {
-                mapInstance?.invalidateSize();
             });
         })();
     </script>
