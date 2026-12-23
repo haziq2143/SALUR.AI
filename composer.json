@@ -65,6 +65,9 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "vercel": [
+            "@php -r \"if (!file_exists('public/build/manifest.json')) { passthru('npm ci --no-audit --no-fund && npm run build', $code); exit($code); }\""
         ]
     },
     "extra": {

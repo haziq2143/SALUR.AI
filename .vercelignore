@@ -1,0 +1,16 @@
+/vendor
+/node_modules
+/tests
+/docker
+/Dockerfile
+/.dockerignore
+/render.yaml
+/DEMO_SCRIPT.md
+/.env
+/.env.*
+!/.env.example
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/.phpunit.result.cache
