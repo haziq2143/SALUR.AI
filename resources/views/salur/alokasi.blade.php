@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Saran AI Alokasi')
-@section('page_title', 'Saran AI Alokasi & Redistribusi')
+@section('title', $activeRole === 'COORDINATOR' ? 'Saran AI Alokasi' : ($activeRole === 'VOLUNTEER' ? 'Eksekusi Redistribusi' : 'Portal Donatur'))
+@section('page_title', $activeRole === 'COORDINATOR' ? 'Saran AI Alokasi & Redistribusi' : ($activeRole === 'VOLUNTEER' ? 'Eksekusi Redistribusi' : 'Portal Donatur'))
 
 @section('header_actions')
     @if ($activeRole === 'COORDINATOR')
@@ -10,16 +10,17 @@
             <span>Jalankan Analisis Ulang</span>
         </button>
     @endif
-    <a href="{{ route('approval') }}" class="btn-secondary">
-        <x-icon name="shield-check" class="w-4 h-4" />
-        <span>Antrean Approval</span>
-    </a>
+    @if ($activeRole !== 'DONOR')
+        <a href="{{ route('approval') }}" class="btn-secondary">
+            <x-icon name="shield-check" class="w-4 h-4" />
+            <span>Antrean Approval</span>
+        </a>
+    @endif
 @endsection
 
 @section('content')
-    <x-role-notice :allowed="['COORDINATOR']" :active-role="$activeRole" action-label="menjalankan ulang orkestrasi alokasi AI" />
-
     @if ($activeRole === 'COORDINATOR')
+
         <section class="surface-card p-6 mb-6" id="ask-ai-panel">
             <div class="flex items-start justify-between gap-4">
                 <div>
@@ -39,14 +40,13 @@
                 <button type="button" class="ask-ai-chip rounded-full border border-[#C9D2CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#46544F] hover:border-[#0F4C45]" data-question="Ringkas kebutuhan dan sisa bantuan pada posko ini.">Ringkas posko ini</button>
                 <button type="button" class="ask-ai-chip rounded-full border border-[#C9D2CF] bg-white px-3 py-1.5 text-xs font-semibold text-[#46544F] hover:border-[#0F4C45]" data-question="Apa risiko utama jika rencana ini belum diproses?">Apa risikonya?</button>
             </div>
-            <div id="ask-ai-answer" class="hidden mt-5 space-y-3"></div>
+            <div id="ask-ai-answer" class="hidden mt-5 max-w-5xl space-y-4"></div>
             <p id="ask-ai-snapshot" class="hidden mt-2 text-xs text-[#6B7773]"></p>
             <form id="ask-ai-form" class="mt-5 flex flex-wrap gap-2">
                 <input id="ask-ai-question" type="text" maxlength="1000" required class="field-input flex-1 min-w-[240px] text-base" placeholder="Contoh: posko mana paling prioritas dan kenapa?" />
                 <button id="ask-ai-submit" type="submit" class="btn-hitl shrink-0 text-base px-5">Tanya</button>
             </form>
         </section>
-    @endif
 
     @if (!$latestPlan)
         <section class="surface-card p-10 text-center space-y-3">
@@ -247,8 +247,23 @@
             </aside>
         </div>
     @endif
+    @elseif ($activeRole === 'VOLUNTEER')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="shield-check" class="w-8 h-8 mx-auto text-[#0F4C45]" />
+            <h2 class="text-base font-bold text-[#111816]">Analisis alokasi hanya dapat dijalankan Koordinator.</h2>
+            <p class="text-sm text-[#5F6E69]">Sebagai Relawan, buka antrean untuk mengeksekusi redistribusi yang sudah disetujui.</p>
+            <a href="{{ route('approval') }}" class="btn-primary">Buka Eksekusi Redistribusi</a>
+        </section>
+    @else
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Analisis alokasi tidak tersedia untuk peran Donatur.</h2>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @endif
 @endsection
 
+@if ($activeRole === 'COORDINATOR')
 @push('scripts')
     <script>
         const askAiForm = document.getElementById('ask-ai-form');
@@ -290,7 +305,7 @@
 
                 const addFallbackCard = (text) => {
                     const card = document.createElement('div');
-                    card.className = 'rounded-[8px] border border-[#C9D2CF] bg-[#F8FAF9] p-4 leading-7';
+                    card.className = 'rounded-[8px] border border-[#C9D2CF] bg-[#F8FAF9] p-5 text-sm leading-7 whitespace-pre-line break-words';
                     card.textContent = text;
                     answer.appendChild(card);
                 };
@@ -310,12 +325,12 @@
                 if (parsed.length) {
                     parsed.forEach((section) => {
                         const card = document.createElement('div');
-                        card.className = `rounded-[8px] border p-4 ${section.color}`;
+                        card.className = `rounded-[8px] border p-5 ${section.color}`;
                         const title = document.createElement('p');
-                        title.className = 'mb-1 text-sm font-bold text-[#111816]';
+                        title.className = 'mb-2 text-sm font-bold text-[#111816]';
                         title.textContent = section.title;
                         const body = document.createElement('p');
-                        body.className = 'text-base leading-7 text-[#46544F]';
+                        body.className = 'whitespace-pre-line break-words text-sm leading-7 text-[#46544F]';
                         body.textContent = section.text;
                         card.append(title, body);
                         answer.appendChild(card);
@@ -367,3 +382,4 @@
         );
     </script>
 @endpush
+    @endif

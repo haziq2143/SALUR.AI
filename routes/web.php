@@ -2,11 +2,15 @@
 
 use App\Http\Controllers\ApiController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HandoverReceiptController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
 
 // Public landing page
 Route::get('/', [PageController::class, 'landing'])->name('home');
+Route::get('/bukti-serah-terima/{token}', [HandoverReceiptController::class, 'show'])
+    ->whereUuid('token')
+    ->name('handover.receipt');
 
 // Guest-only authentication routes
 Route::middleware('guest')->group(function () {
@@ -44,6 +48,7 @@ Route::prefix('api')->group(function () {
         Route::post('/demo/reset', [ApiController::class, 'resetDemo']);
         Route::post('/demo/role', [ApiController::class, 'switchRole']);
         Route::get('/map/live', [ApiController::class, 'mapLive']);
+        Route::get('/map/reverse-geocode', [ApiController::class, 'reverseGeocode'])->middleware('throttle:60,1');
 
         Route::middleware('demo.role:VOLUNTEER,COORDINATOR')->group(function () {
             Route::get('/internal/state', [ApiController::class, 'internalState']);

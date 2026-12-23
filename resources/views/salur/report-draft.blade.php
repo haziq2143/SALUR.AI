@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Draf Laporan Transparansi')
-@section('page_title', 'Draf Laporan & Prasyarat Publikasi')
+@section('title', $activeRole === 'COORDINATOR' ? 'Draf Laporan Transparansi' : 'Laporan Publik')
+@section('page_title', $activeRole === 'COORDINATOR' ? 'Draf Laporan & Prasyarat Publikasi' : 'Laporan Publik')
 
 @section('header_actions')
     @if ($activeRole === 'COORDINATOR')
@@ -17,7 +17,7 @@
 @endsection
 
 @section('content')
-    <x-role-notice :allowed="['COORDINATOR']" :active-role="$activeRole" action-label="membuat atau mempublikasikan laporan transparansi" />
+    @if ($activeRole === 'COORDINATOR')
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {{-- Left: Reconciliation & Prerequisite checklist --}}
@@ -115,8 +115,17 @@
             @endif
         </section>
     </div>
+    @else
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Pembuatan dan publikasi draf hanya tersedia untuk Koordinator.</h2>
+            <p class="text-sm text-[#5F6E69]">Laporan yang sudah dipublikasikan dapat dilihat di halaman publik.</p>
+            <a href="{{ route('laporan') }}" class="btn-primary">Buka Laporan Publik</a>
+        </section>
+    @endif
 @endsection
 
+@if ($activeRole === 'COORDINATOR')
 @push('scripts')
     <script>
         const createDraft = async (btn) => {
@@ -158,3 +167,4 @@
         });
     </script>
 @endpush
+    @endif

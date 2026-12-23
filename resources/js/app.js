@@ -1,5 +1,94 @@
+import QRCode from 'qrcode';
+
 const csrfToken = () =>
     document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+const OFFLINE_DB_NAME = 'salur-offline';
+const OFFLINE_DB_VERSION = 1;
+const INTAKE_OUTBOX_STORE = 'intake-outbox';
+
+function openOfflineDatabase() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+            reject(new Error('Penyimpanan offline tidak tersedia di browser ini.'));
+            return;
+        }
+
+        const request = window.indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
+        request.onupgradeneeded = () => {
+            const database = request.result;
+            if (!database.objectStoreNames.contains(INTAKE_OUTBOX_STORE)) {
+                database.createObjectStore(INTAKE_OUTBOX_STORE, { keyPath: 'request_id' });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Gagal membuka penyimpanan offline.'));
+    });
+}
+
+function withIntakeOutbox(mode, operation) {
+    return openOfflineDatabase().then((database) => new Promise((resolve, reject) => {
+        const transaction = database.transaction(INTAKE_OUTBOX_STORE, mode);
+        const request = operation(transaction.objectStore(INTAKE_OUTBOX_STORE));
+        let result;
+
+        if (request) {
+            request.onsuccess = () => {
+                result = request.result;
+            };
+            request.onerror = () => {
+                database.close();
+                reject(request.error || new Error('Gagal mengakses antrean offline.'));
+            };
+        }
+
+        transaction.oncomplete = () => {
+            database.close();
+            resolve(result);
+        };
+        transaction.onerror = () => {
+            database.close();
+            reject(transaction.error || new Error('Perubahan antrean offline gagal.'));
+        };
+        transaction.onabort = () => {
+            database.close();
+            reject(transaction.error || new Error('Transaksi antrean offline dibatalkan.'));
+        };
+    }));
+}
+
+function createRequestId() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    if (!window.crypto?.getRandomValues) {
+        throw new Error('Browser ini tidak mendukung pembuatan ID permintaan yang aman.');
+    }
+
+    const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function enqueueOfflineIntake(campaignSessionId, payload) {
+    const record = {
+        request_id: payload.request_id,
+        campaign_session_id: campaignSessionId,
+        payload,
+        queued_at: new Date().toISOString(),
+    };
+
+    return withIntakeOutbox('readwrite', (store) => store.put(record)).then(() => record);
+}
+
+function getOfflineIntakes() {
+    return withIntakeOutbox('readonly', (store) => store.getAll());
+}
+
+function removeOfflineIntake(requestId) {
+    return withIntakeOutbox('readwrite', (store) => store.delete(requestId));
+}
 
 async function apiFetch(url, options = {}) {
     const method = (options.method || 'GET').toUpperCase();
@@ -173,14 +262,22 @@ window.SalurApp = {
     confirmDialog,
     setButtonProgress,
     setButtonSuccess,
+    createRequestId,
+    enqueueOfflineIntake,
+    getOfflineIntakes,
+    removeOfflineIntake,
+    renderQrCode: (canvas, value) => QRCode.toCanvas(canvas, value, {
+        width: 240,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+    }),
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Role Switcher
     const roleSelect = document.getElementById('salur-role-switcher');
     if (roleSelect) {
-        roleSelect.addEventListener('change', async (e) => {
-            const role = e.target.value;
+        roleSelect.addEventListener('change', async (event) => {
+            const role = event.target.value;
             roleSelect.disabled = true;
             try {
                 await apiFetch('/api/demo/role', {
@@ -189,36 +286,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 showToast(`Peran demo diganti ke ${role}. Memuat ulang tampilan.`, 'success');
                 window.location.reload();
-            } catch (err) {
-                showToast(err.message, 'error');
+            } catch (error) {
+                showToast(error.message, 'error');
                 roleSelect.disabled = false;
             }
         });
     }
-
-    // Reset Demo button (uses custom confirm dialog)
-    const resetButtons = document.querySelectorAll('[data-reset-demo]');
-    resetButtons.forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            const { confirmed } = await confirmDialog({
-                title: 'Reset Data Demo?',
-                message: 'Seluruh data simulasi pada sesi browser ini akan dikembalikan ke kondisi awal PADECO 2026 (termasuk titik posko Kota Cilegon dan saldo Rp 2.000.000).',
-                confirmText: 'Ya, Reset Sekarang',
-                variant: 'danger',
-            });
-            if (!confirmed) return;
-
-            btn.disabled = true;
-            try {
-                await apiFetch('/api/demo/reset', { method: 'POST' });
-                showToast('Data demo berhasil dikembalikan ke kondisi awal.', 'success');
-                window.location.reload();
-            } catch (err) {
-                showToast(err.message, 'error');
-                btn.disabled = false;
-            }
-        });
-    });
 
     // Desktop Icon Rail Sidebar Toggle (default: slim 68px rail, expands smoothly to 248px)
     const railToggle = document.getElementById('sidebar-rail-toggle');

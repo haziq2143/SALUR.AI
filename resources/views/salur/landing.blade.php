@@ -84,7 +84,6 @@
 <style>
 html { scroll-behavior: smooth; }
 body { overflow-x: clip; }
-#demo-mode-banner { display: none !important; }
 
 .landing {
     background: #f7f4ed;
@@ -498,14 +497,14 @@ body { overflow-x: clip; }
 
             <div class="flex items-center gap-2 sm:gap-2.5">
                 @auth
-                    <a href="{{ route('dashboard') }}" class="hidden sm:inline-flex items-center gap-2 rounded-[8px] border border-[#C9D2CF] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#111816] hover:border-[#0F4C45] hover:text-[#0F4C45] transition-colors">
+                    <a href="{{ $activeRole === 'DONOR' ? route('portal') : route('dashboard') }}" class="hidden sm:inline-flex items-center gap-2 rounded-[8px] border border-[#C9D2CF] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#111816] hover:border-[#0F4C45] hover:text-[#0F4C45] transition-colors">
                         <span class="grid h-6 w-6 place-items-center rounded-full bg-[#0F4C45] text-[10px] font-extrabold text-white">
                             {{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}
                         </span>
                         <span class="max-w-[110px] truncate">{{ auth()->user()->name }}</span>
                     </a>
-                    <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 rounded-[8px] bg-[#0F4C45] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#0B3934] transition-colors shadow-sm">
-                        <span>Dasbor</span>
+                    <a href="{{ $activeRole === 'DONOR' ? route('portal') : route('dashboard') }}" class="inline-flex items-center gap-1.5 rounded-[8px] bg-[#0F4C45] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#0B3934] transition-colors shadow-sm">
+                        <span>{{ $activeRole === 'DONOR' ? 'Portal Donatur' : 'Dasbor' }}</span>
                         <span aria-hidden="true">→</span>
                     </a>
                     <form method="POST" action="{{ route('logout') }}" class="inline-flex">
@@ -1002,8 +1001,8 @@ body { overflow-x: clip; }
                         <a href="{{ route('peta') }}" class="rounded-[8px] bg-white px-7 py-3.5 text-sm font-bold text-[#0F4C45] shadow-md hover:bg-[#f4c95d] hover:text-[#111816] transition-colors">
                             {{ $isAuthenticated ? 'Buka peta posko' : 'Masuk untuk buka peta' }}
                         </a>
-                        <a href="{{ route('dashboard') }}" class="rounded-[8px] border border-white/40 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/15 transition-colors">
-                            {{ $isAuthenticated ? 'Buka dasbor' : 'Masuk dasbor' }}
+                        <a href="{{ $isAuthenticated && $activeRole === 'DONOR' ? route('portal') : route('dashboard') }}" class="rounded-[8px] border border-white/40 px-6 py-3.5 text-sm font-bold text-white hover:bg-white/15 transition-colors">
+                            {{ $isAuthenticated ? ($activeRole === 'DONOR' ? 'Buka portal donatur' : 'Buka dasbor') : 'Masuk dasbor' }}
                         </a>
                     </div>
                 </div>
@@ -1026,7 +1025,9 @@ body { overflow-x: clip; }
                 <a href="{{ route('portal') }}" class="hover:text-[#f4c95d] transition-colors">Portal Donatur</a>
                 <a href="{{ route('peta') }}" class="hover:text-[#f4c95d] transition-colors">Peta Posko</a>
                 <a href="{{ route('laporan') }}" class="hover:text-[#f4c95d] transition-colors">Laporan Publik</a>
-                <a href="{{ route('dashboard') }}" class="hover:text-[#f4c95d] transition-colors">Operasional</a>
+                @if ($activeRole !== 'DONOR')
+                    <a href="{{ route('dashboard') }}" class="hover:text-[#f4c95d] transition-colors">Operasional</a>
+                @endif
             </div>
         </footer>
     </section>

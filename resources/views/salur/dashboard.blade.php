@@ -1,22 +1,35 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard')
-@section('page_title', 'Dashboard')
+@section('title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Dashboard')
+@section('page_title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Dashboard')
 
 @section('header_actions')
-    <a href="{{ route('intake') }}" class="btn-secondary">
-        <x-icon name="inbox" class="w-4 h-4" />
-        <span>Input Logistik</span>
-    </a>
-    <a href="{{ route('alokasi') }}" class="btn-primary">
-        <x-icon name="cpu" class="w-4 h-4" />
-        <span>Jalankan Analisis AI</span>
-    </a>
+    @if ($activeRole !== 'DONOR')
+        <a href="{{ route('intake') }}" class="btn-secondary">
+            <x-icon name="inbox" class="w-4 h-4" />
+            <span>Input Logistik</span>
+        </a>
+        @if ($activeRole === 'COORDINATOR')
+            <a href="{{ route('alokasi') }}" class="btn-primary">
+                <x-icon name="cpu" class="w-4 h-4" />
+                <span>Jalankan Analisis AI</span>
+            </a>
+        @endif
+    @endif
 @endsection
 
 @section('content')
+    @if ($activeRole === 'DONOR')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="heart" class="w-8 h-8 mx-auto text-[#0F4C45]" />
+            <h2 class="text-base font-bold text-[#111816]">Dashboard operasional tidak tersedia untuk peran Donatur.</h2>
+            <p class="text-sm text-[#5F6E69]">Gunakan Portal Donatur, Peta Posko, atau Laporan Publik untuk melihat informasi yang tersedia bagi publik.</p>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @else
     <x-role-notice :allowed="['VOLUNTEER', 'COORDINATOR']" :active-role="$activeRole" action-label="mengelola operasional posko" />
 
+    @if ($activeRole === 'COORDINATOR')
     {{-- Guided 4-Step Demo Workflow Stepper --}}
     <section class="surface-card p-4 mb-5" aria-label="Alur kerja utama">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -50,6 +63,24 @@
             </a>
         </div>
     </section>
+    @else
+    <section class="surface-card p-4 mb-5" aria-label="Alur kerja Relawan">
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <a href="{{ route('intake') }}" class="flex items-center gap-2.5 rounded-[8px] border border-[#E2E7E5] hover:border-[#0F4C45] bg-[#F7F8F7] px-3 py-2.5 transition-colors">
+                <span class="w-6 h-6 rounded-full bg-[#0F4C45] text-white font-bold flex items-center justify-center shrink-0">1</span>
+                <span><span class="block font-bold text-[#111816]">Input Logistik</span><span class="block text-[11px] text-[#5F6E69]">Catat bantuan masuk</span></span>
+            </a>
+            <a href="{{ route('verifikasi') }}" class="flex items-center gap-2.5 rounded-[8px] border border-[#E2E7E5] hover:border-[#0F4C45] bg-[#F7F8F7] px-3 py-2.5 transition-colors">
+                <span class="w-6 h-6 rounded-full bg-[#0F4C45] text-white font-bold flex items-center justify-center shrink-0">2</span>
+                <span><span class="block font-bold text-[#111816]">Verifikasi Fisik</span><span class="block text-[11px] text-[#5F6E69]">Cek barang &amp; stok</span></span>
+            </a>
+            <a href="{{ route('approval') }}" class="flex items-center gap-2.5 rounded-[8px] border border-[#E2E7E5] hover:border-[#0F4C45] bg-[#F7F8F7] px-3 py-2.5 transition-colors">
+                <span class="w-6 h-6 rounded-full bg-[#047857] text-white font-bold flex items-center justify-center shrink-0">3</span>
+                <span><span class="block font-bold text-[#111816]">Eksekusi Redistribusi</span><span class="block text-[11px] text-[#5F6E69]">Jalankan yang disetujui</span></span>
+            </a>
+        </div>
+    </section>
+    @endif
 
     {{-- Top KPI Grid --}}
     <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
@@ -199,4 +230,5 @@
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[2px] bg-[#0F4C45]" aria-hidden="true"></span>Tersedia: {{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['available_cash']) }} ({{ $pctAvail }}%)</span>
         </div>
     </section>
+    @endif
 @endsection

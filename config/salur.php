@@ -5,6 +5,7 @@ return [
         'api_key' => env('GEMINI_API_KEY', ''),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'timeout_seconds' => 4,
+        'ask_timeout_seconds' => (int) env('GEMINI_ASK_TIMEOUT_SECONDS', 20),
     ],
 
     'demo' => [

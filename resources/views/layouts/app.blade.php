@@ -22,50 +22,41 @@
 <body class="bg-[#F7F8F7] text-[#111816] min-h-screen flex flex-col">
     <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
 
-    {{-- Demo Mode Banner --}}
-    <div id="demo-mode-banner" class="no-print bg-[#FFFBF7] border-b border-[#F3D6C3] text-[#9A3412] text-xs">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 font-semibold">
-                <x-icon name="alert-circle" class="w-4 h-4 shrink-0 text-[#C2410C]" />
-                <span>MODE SIMULASI / DATA DEMO PADECO 2026</span>
-                <span class="hidden md:inline font-normal text-[#9A3412]">
-                    Data terisolasi per sesi browser (bukan data bencana nyata).
-                </span>
-            </div>
-            <div class="flex items-center gap-2">
-                <label for="salur-role-switcher" class="sr-only">Pilih Peran Demo</label>
-                <div class="flex items-center gap-1.5 bg-white border border-[#F1D1BD] rounded-[8px] px-2 py-1">
-                    <span class="text-[11px] font-medium text-[#5F6E69]">Peran:</span>
+    @if (($activeNav ?? '') !== 'landing')
+        <div class="no-print bg-white border-b border-[#E2E7E5]">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex justify-end">
+                <div class="flex items-center gap-1.5 bg-white border border-[#E2E7E5] rounded-[8px] px-2 py-1">
+                    <label for="salur-role-switcher" class="text-[11px] font-medium text-[#5F6E69]">Peran:</label>
                     <select id="salur-role-switcher" class="text-xs font-semibold text-[#111816] bg-transparent focus:outline-none">
                         <option value="COORDINATOR" {{ ($activeRole ?? 'COORDINATOR') === 'COORDINATOR' ? 'selected' : '' }}>Koordinator (Admin)</option>
                         <option value="VOLUNTEER" {{ ($activeRole ?? '') === 'VOLUNTEER' ? 'selected' : '' }}>Relawan Lapangan</option>
                         <option value="DONOR" {{ ($activeRole ?? '') === 'DONOR' ? 'selected' : '' }}>Donatur (Publik)</option>
                     </select>
                 </div>
-                <button type="button" data-reset-demo class="inline-flex items-center gap-1.5 bg-white hover:bg-[#FEF2F2] text-[#9A3412] border border-[#F1D1BD] rounded-[8px] px-2.5 py-1.5 text-xs font-semibold transition-colors">
-                    <x-icon name="refresh-cw" class="w-3.5 h-3.5" />
-                    <span class="hidden sm:inline">Reset Data Demo</span>
-                    <span class="sm:hidden">Reset</span>
-                </button>
             </div>
         </div>
-    </div>
+    @endif
 
     @php
+        $currentRole = $activeRole ?? 'COORDINATOR';
         $publicNav = [
             ['id' => 'portal', 'label' => 'Portal Donatur', 'href' => route('portal'), 'icon' => 'heart'],
             ['id' => 'peta', 'label' => 'Peta Posko', 'href' => route('peta'), 'icon' => 'map-pin'],
             ['id' => 'laporan', 'label' => 'Laporan Publik', 'href' => route('laporan'), 'icon' => 'lock'],
         ];
-        $opsNav = [
-            ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
-            ['id' => 'intake', 'label' => 'Input & Parsing', 'href' => route('intake'), 'icon' => 'inbox'],
-            ['id' => 'inventaris', 'label' => 'Inventaris Matriks', 'href' => route('inventaris'), 'icon' => 'database'],
-            ['id' => 'alokasi', 'label' => 'Saran AI Alokasi', 'href' => route('alokasi'), 'icon' => 'cpu'],
-            ['id' => 'verifikasi', 'label' => 'Verifikasi & Opname', 'href' => route('verifikasi'), 'icon' => 'clipboard-check', 'badge' => $pendingVerifyCount ?? 0],
-            ['id' => 'approval', 'label' => 'Approval & Eksekusi', 'href' => route('approval'), 'icon' => 'shield-check', 'badge' => $pendingApprovalCount ?? 0],
-            ['id' => 'laporan-draft', 'label' => 'Draf Laporan', 'href' => route('laporan.draft'), 'icon' => 'file-text'],
+        $allOpsNav = [
+            ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home', 'roles' => ['COORDINATOR', 'VOLUNTEER']],
+            ['id' => 'intake', 'label' => 'Input & Parsing', 'href' => route('intake'), 'icon' => 'inbox', 'roles' => ['COORDINATOR', 'VOLUNTEER']],
+            ['id' => 'inventaris', 'label' => 'Inventaris Matriks', 'href' => route('inventaris'), 'icon' => 'database', 'roles' => ['COORDINATOR', 'VOLUNTEER']],
+            ['id' => 'alokasi', 'label' => 'Saran AI Alokasi', 'href' => route('alokasi'), 'icon' => 'cpu', 'roles' => ['COORDINATOR']],
+            ['id' => 'verifikasi', 'label' => 'Verifikasi & Opname', 'href' => route('verifikasi'), 'icon' => 'clipboard-check', 'badge' => $pendingVerifyCount ?? 0, 'roles' => ['COORDINATOR', 'VOLUNTEER']],
+            ['id' => 'approval', 'label' => $currentRole === 'VOLUNTEER' ? 'Eksekusi Redistribusi' : 'Approval & Eksekusi', 'href' => route('approval'), 'icon' => 'shield-check', 'badge' => $pendingApprovalCount ?? 0, 'roles' => ['COORDINATOR', 'VOLUNTEER']],
+            ['id' => 'laporan-draft', 'label' => 'Draf Laporan', 'href' => route('laporan.draft'), 'icon' => 'file-text', 'roles' => ['COORDINATOR']],
         ];
+        $opsNav = array_values(array_filter(
+            $allOpsNav,
+            fn (array $item): bool => in_array($currentRole, $item['roles'], true)
+        ));
         $currentNav = $activeNav ?? '';
     @endphp
 
@@ -74,7 +65,7 @@
         @if (($activeNav ?? '') !== 'landing')
         <aside id="desktop-sidebar" class="no-print hidden lg:flex lg:flex-col shrink-0 bg-white border-r border-[#E2E7E5] relative z-20">
             <div class="salur-sidebar-header px-4 py-4 border-b border-[#E2E7E5] flex items-center justify-between gap-2">
-                <a href="{{ route('dashboard') }}" class="inline-flex min-w-0" title="SALUR.AI: Dashboard">
+                <a href="{{ $currentRole === 'DONOR' ? route('portal') : route('dashboard') }}" class="inline-flex min-w-0" title="SALUR.AI">
                     <x-brand-logo />
                 </a>
                 <button type="button"
@@ -112,8 +103,8 @@
                     </ul>
                 </div>
 
+                @if ($opsNav !== [])
                 <hr class="salur-nav-divider border-[#E2E7E5]">
-
                 <div>
                     <p class="salur-nav-group-title px-3 text-[11px] font-semibold text-[#5F6E69]">Operasional Posko</p>
                     <ul class="space-y-1">
@@ -145,9 +136,10 @@
                         @endforeach
                     </ul>
                 </div>
+                @endif
             </nav>
 
-            @if (isset($reconciliation))
+            @if (isset($reconciliation) && $currentRole !== 'DONOR')
                 <div class="p-3 border-t border-[#E2E7E5] bg-[#F7F8F7] text-xs">
                     <div class="salur-sidebar-cash-full space-y-1.5">
                         <div class="flex items-center justify-between">
@@ -195,7 +187,7 @@
             {{-- Mobile Header --}}
             @if (($activeNav ?? '') !== 'landing')
             <header class="no-print lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E7E5] px-4 py-3 flex items-center">
-                <a href="{{ route('dashboard') }}" class="inline-flex" aria-label="SALUR.AI Dashboard">
+                <a href="{{ $currentRole === 'DONOR' ? route('portal') : route('dashboard') }}" class="inline-flex" aria-label="SALUR.AI">
                     <x-brand-logo size="sm" :show-subtitle="false" />
                 </a>
             </header>
@@ -239,7 +231,9 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p>SALUR.AI (PADECO 2026, Tema 01: Produktivitas &amp; Bisnis Sosial). Seluruh angka dan laporan di sesi ini menggunakan <strong class="text-[#111816]">DATA DEMO</strong>.</p>
                     <div class="flex items-center gap-4">
-                        <a href="{{ route('dashboard') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Dashboard</a>
+                        @if ($currentRole !== 'DONOR')
+                            <a href="{{ route('dashboard') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Dashboard</a>
+                        @endif
                         <a href="{{ route('portal') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Portal Donatur</a>
                         <a href="{{ route('peta') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Peta Posko</a>
                         <a href="{{ route('laporan') }}" class="hover:text-[#0F4C45] underline-offset-2 hover:underline">Laporan Publik</a>
@@ -255,15 +249,28 @@
     <div class="no-print lg:hidden salur-mobile-bottom-offset fixed inset-x-0 z-[1050] pointer-events-none px-3">
         <nav id="mobile-expand-nav"
              aria-label="Navigasi bawah seluler"
-             class="salur-liquid-dock pointer-events-auto relative mx-auto max-w-md rounded-full p-1.5 grid grid-cols-5 items-stretch gap-1">
+             class="salur-liquid-dock pointer-events-auto relative mx-auto max-w-md rounded-full p-1.5 grid {{ $currentRole === 'DONOR' ? 'grid-cols-4' : 'grid-cols-5' }} items-stretch gap-1">
             <span id="mobile-glass-pill" class="salur-glass-pill" aria-hidden="true"></span>
             @php
-                $mobileQuick = [
-                    ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
-                    ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
-                    ['id' => 'approval', 'label' => 'Approval', 'href' => route('approval'), 'icon' => 'shield-check', 'badge' => $pendingApprovalCount ?? 0],
-                    ['id' => 'laporan', 'label' => 'Laporan', 'href' => route('laporan'), 'icon' => 'lock'],
-                ];
+                $mobileQuick = match ($currentRole) {
+                    'DONOR' => [
+                        ['id' => 'portal', 'label' => 'Portal', 'href' => route('portal'), 'icon' => 'heart'],
+                        ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
+                        ['id' => 'laporan', 'label' => 'Laporan', 'href' => route('laporan'), 'icon' => 'lock'],
+                    ],
+                    'VOLUNTEER' => [
+                        ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
+                        ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
+                        ['id' => 'verifikasi', 'label' => 'Verifikasi', 'href' => route('verifikasi'), 'icon' => 'clipboard-check', 'badge' => $pendingVerifyCount ?? 0],
+                        ['id' => 'approval', 'label' => 'Eksekusi', 'href' => route('approval'), 'icon' => 'shield-check'],
+                    ],
+                    default => [
+                        ['id' => 'dashboard', 'label' => 'Dashboard', 'href' => route('dashboard'), 'icon' => 'home'],
+                        ['id' => 'peta', 'label' => 'Peta', 'href' => route('peta'), 'icon' => 'map-pin'],
+                        ['id' => 'approval', 'label' => 'Approval', 'href' => route('approval'), 'icon' => 'shield-check', 'badge' => $pendingApprovalCount ?? 0],
+                        ['id' => 'laporan', 'label' => 'Laporan', 'href' => route('laporan'), 'icon' => 'lock'],
+                    ],
+                };
                 $isMoreActive = $currentNav !== '' && ! in_array($currentNav, array_column($mobileQuick, 'id'), true);
             @endphp
             @foreach ($mobileQuick as $idx => $m)
@@ -321,6 +328,7 @@
                     </a>
                 @endforeach
             </div>
+            @if ($opsNav !== [])
             <div>
                 <p class="px-3 mb-1.5 text-[11px] font-semibold text-[#5F6E69]">Operasional Posko</p>
                 @foreach ($opsNav as $item)
@@ -335,6 +343,7 @@
                     </a>
                 @endforeach
             </div>
+            @endif
         </div>
         @auth
             <div class="p-3 border-t border-[#E2E7E5] bg-[#F9FAF9]">

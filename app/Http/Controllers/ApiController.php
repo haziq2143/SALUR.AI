@@ -8,25 +8,32 @@ use App\Models\Campaign;
 use App\Models\CatalogItem;
 use App\Models\DonationEntry;
 use App\Models\InventoryItem;
+use App\Models\OfflineIntakeSubmission;
 use App\Models\Posko;
 use App\Models\TransparencyReport;
 use App\Services\AllocationOrchestratorService;
 use App\Services\AskAiAdvisorService;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
-use App\Services\MapSnapshotService;
 use App\Services\SmartIntakeParserService;
 use App\Services\TransparencyReportService;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class ApiController extends Controller
 {
     public function __construct(
         private DemoSessionService $demoSession,
         private LogisticsCalculator $calc,
-        private MapSnapshotService $mapSnapshot,
         private SmartIntakeParserService $parser,
         private AllocationOrchestratorService $orchestrator,
         private TransparencyReportService $reporter,
@@ -147,9 +154,200 @@ class ApiController extends Controller
     public function mapLive(Request $request): JsonResponse
     {
         $campaign = $this->demoSession->resolveCampaign($request);
-        $role = $this->demoSession->activeRole($request);
+        $this->calc->refreshFeasibilityAndConflicts($campaign);
 
-        return response()->json($this->mapSnapshot->buildLivePayload($campaign, $role));
+        $role = $this->demoSession->activeRole($request);
+        $crit = $campaign->critical_threshold;
+        $surp = $campaign->surplus_threshold;
+        $activeRedirectIds = $this->activeDonorRedirectKeys($campaign);
+
+        $poskos = $campaign->poskos()
+            ->with('inventoryItems.catalogItem')
+            ->orderBy('id')
+            ->get()
+            ->map(function (Posko $p) use ($crit, $surp, $activeRedirectIds, $role) {
+                $items = $p->inventoryItems->sortBy(fn ($i) => $i->catalogItem->name)->map(function (InventoryItem $inv) use ($crit, $surp, $activeRedirectIds, $p) {
+                    $m = $this->calc->computeItemMetrics($inv, $crit, $surp);
+                    $key = $p->id . ':' . $inv->catalog_item_id;
+                    return array_merge($m, [
+                        'id' => $inv->id,
+                        'catalog_item_id' => $inv->catalog_item_id,
+                        'item_name' => $inv->catalogItem->name,
+                        'category' => $inv->catalogItem->category,
+                        'base_unit' => $inv->catalogItem->base_unit,
+                        'target_qty' => $inv->target_qty,
+                        'stok_tersedia' => $m['stok_tersedia'],
+                        'donor_redirect_qty' => isset($activeRedirectIds[$key]) && $m['gap'] > 0 ? $m['gap'] : 0,
+                    ]);
+                })->values()->all();
+
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'address_label' => $p->address_label,
+                    'latitude' => $p->latitude,
+                    'longitude' => $p->longitude,
+                    'headcount_kk' => $p->headcount_kk,
+                    'vulnerable_groups' => $role === 'DONOR' ? null : $p->vulnerable_groups,
+                    'status' => $this->calc->computePoskoStatus($p->inventoryItems, $crit, $surp),
+                    'items' => $items,
+                ];
+            })->all();
+
+        $latestPlan = $campaign->allocationPlans()
+            ->with(['items.sourcePosko', 'items.targetPosko', 'items.catalogItem'])
+            ->latest('id')
+            ->first();
+
+        $transfers = [];
+        if ($latestPlan) {
+            foreach ($latestPlan->items->where('allocation_type', 'REDISTRIBUTION')->whereIn('decision', ['PENDING', 'APPROVED', 'EXECUTED']) as $t) {
+                if ($t->sourcePosko?->latitude !== null && $t->targetPosko?->latitude !== null) {
+                    $distKm = $this->calc->haversineKm(
+                        $t->sourcePosko->latitude,
+                        $t->sourcePosko->longitude,
+                        $t->targetPosko->latitude,
+                        $t->targetPosko->longitude
+                    );
+                    $transfers[] = [
+                        'catalog_item_id' => $t->catalog_item_id,
+                        'from_lat' => $t->sourcePosko->latitude,
+                        'from_lng' => $t->sourcePosko->longitude,
+                        'from_name' => $t->sourcePosko->name,
+                        'to_lat' => $t->targetPosko->latitude,
+                        'to_lng' => $t->targetPosko->longitude,
+                        'to_name' => $t->targetPosko->name,
+                        'item' => $t->catalogItem->name,
+                        'unit' => $t->catalogItem->base_unit,
+                        'qty' => $t->approved_qty ?? $t->suggested_qty,
+                        'decision' => $t->decision,
+                        'distance_km' => is_finite($distKm) ? round($distKm, 1) : null,
+                    ];
+                }
+            }
+        }
+
+        return response()->json([
+            'poskos' => $poskos,
+            'transfers' => $transfers,
+            'updated_at_wib' => now()->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB',
+        ]);
+    }
+
+    public function reverseGeocode(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        $latitude = (float) $validated['lat'];
+        $longitude = (float) $validated['lng'];
+        $cacheKey = 'map.reverse-geocode.v8.' . number_format($latitude, 5, '.', '') . '.' . number_format($longitude, 5, '.', '');
+
+        try {
+            $result = Cache::remember($cacheKey, now()->addDays(30), function () use ($latitude, $longitude) {
+                return $this->locationFromNominatim($latitude, $longitude);
+            });
+        } catch (ConnectionException $exception) {
+            Log::warning('Map reverse geocoding service is unavailable.', ['exception' => $exception::class]);
+
+            return response()->json(['message' => 'Layanan pencarian kelurahan sedang tidak tersedia.'], 503);
+        } catch (RequestException $exception) {
+            Log::warning('Map reverse geocoding service returned an error.', ['status' => $exception->response->status()]);
+
+            return response()->json(['message' => 'Kelurahan tidak dapat dimuat saat ini.'], 502);
+        }
+
+        return response()->json($result);
+    }
+
+    private function locationFromNominatim(float $latitude, float $longitude): array
+    {
+        $address = Http::acceptJson()
+            ->withUserAgent('SALUR.AI/1.0')
+            ->connectTimeout(3)
+            ->timeout(5)
+            ->get('https://nominatim.openstreetmap.org/reverse', [
+                'format' => 'jsonv2',
+                'lat' => $latitude,
+                'lon' => $longitude,
+                'zoom' => 14,
+                'addressdetails' => 1,
+            ])
+            ->throw()
+            ->json('address', []);
+
+        if (! is_array($address)) {
+            return ['kelurahan' => null, 'wilayah' => null];
+        }
+
+        $kelurahan = null;
+        foreach (['village', 'suburb'] as $key) {
+            if (isset($address[$key]) && is_string($address[$key]) && trim($address[$key]) !== '') {
+                $kelurahan = trim($address[$key]);
+                break;
+            }
+        }
+
+        $wilayah = null;
+        foreach (['city', 'town', 'municipality'] as $key) {
+            if (isset($address[$key]) && is_string($address[$key]) && trim($address[$key]) !== '') {
+                $wilayah = 'Kota ' . trim($address[$key]);
+                break;
+            }
+        }
+
+        if ($wilayah === null && isset($address['county']) && is_string($address['county']) && trim($address['county']) !== '') {
+            $county = preg_replace('/^Kab(?:upaten)?\s+/i', '', trim($address['county']));
+            $wilayah = 'Kabupaten ' . $county;
+        }
+
+        if ($wilayah === null) {
+            try {
+                $wilayah = $this->administrativeAreaFromBigDataCloud($latitude, $longitude);
+            } catch (ConnectionException|RequestException $exception) {
+                Log::notice('Alternate administrative area lookup did not return a result.', ['exception' => $exception::class]);
+            }
+        }
+
+        return ['kelurahan' => $kelurahan, 'wilayah' => $wilayah];
+    }
+
+    private function administrativeAreaFromBigDataCloud(float $latitude, float $longitude): ?string
+    {
+        $administrativeAreas = Http::acceptJson()
+            ->withUserAgent('SALUR.AI/1.0')
+            ->connectTimeout(3)
+            ->timeout(5)
+            ->get('https://api.bigdatacloud.net/data/reverse-geocode-client', [
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'localityLanguage' => 'id',
+            ])
+            ->throw()
+            ->json('localityInfo.administrative', []);
+
+        if (! is_array($administrativeAreas)) {
+            return null;
+        }
+
+        foreach ($administrativeAreas as $area) {
+            $description = strtolower((string) ($area['description'] ?? ''));
+            if ((int) ($area['adminLevel'] ?? 0) !== 5 || ! is_string($area['name'] ?? null)) {
+                continue;
+            }
+
+            if (str_contains($description, 'kota di') || str_contains($description, 'city in')) {
+                return 'Kota ' . trim($area['name']);
+            }
+
+            if (str_contains($description, 'kabupaten di') || str_contains($description, 'regency in')) {
+                return 'Kabupaten ' . trim($area['name']);
+            }
+        }
+
+        return null;
     }
 
     public function internalState(Request $request): JsonResponse
@@ -195,6 +393,7 @@ class ApiController extends Controller
     public function commitIntake(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'request_id' => 'nullable|uuid',
             'posko_id' => 'nullable|integer',
             'new_posko_name' => 'nullable|string|max:120',
             'new_posko_address' => 'nullable|string|max:160',
@@ -215,8 +414,23 @@ class ApiController extends Controller
         $campaign = $this->demoSession->resolveCampaign($request);
         $role = $this->demoSession->activeRole($request);
         $actor = $role === 'COORDINATOR' ? 'Koordinator Demo' : 'Relawan Demo';
+        $requestId = $validated['request_id'] ?? null;
+        $payloadHash = null;
 
-        $result = DB::transaction(function () use ($campaign, $validated, $role, $actor) {
+        if ($requestId !== null) {
+            $payload = Arr::sortRecursive(Arr::except($validated, ['request_id']));
+            $payloadHash = hash('sha256', json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            ));
+
+            $existing = OfflineIntakeSubmission::find($requestId);
+            if ($existing) {
+                return $this->intakeRetryResponse($existing, $campaign, $payloadHash);
+            }
+        }
+
+        $intakeOperation = function () use ($campaign, $validated, $role, $actor, $requestId, $payloadHash) {
             $posko = null;
             if (! empty($validated['posko_id'])) {
                 $posko = Posko::where('campaign_id', $campaign->id)->findOrFail($validated['posko_id']);
@@ -373,10 +587,48 @@ class ApiController extends Controller
 
             $changes = $this->calc->refreshFeasibilityAndConflicts($campaign);
 
-            return ['posko_id' => $posko?->id, 'saved_items' => $savedItems, 'cash_in' => $cashIn, 'feasibility_changes' => $changes];
-        });
+            $result = ['posko_id' => $posko?->id, 'saved_items' => $savedItems, 'cash_in' => $cashIn, 'feasibility_changes' => $changes];
+            if ($requestId !== null) {
+                OfflineIntakeSubmission::create([
+                    'request_id' => $requestId,
+                    'campaign_id' => $campaign->id,
+                    'payload_hash' => $payloadHash,
+                    'response_json' => $result,
+                ]);
+            }
+
+            return $result;
+        };
+
+        try {
+            $result = DB::transaction($intakeOperation);
+        } catch (QueryException $exception) {
+            if ($requestId !== null) {
+                $existing = OfflineIntakeSubmission::find($requestId);
+                if ($existing) {
+                    return $this->intakeRetryResponse($existing, $campaign, $payloadHash);
+                }
+            }
+
+            throw $exception;
+        }
 
         return response()->json($result, 201);
+    }
+
+    private function intakeRetryResponse(
+        OfflineIntakeSubmission $submission,
+        Campaign $campaign,
+        string $payloadHash,
+    ): JsonResponse {
+        if ((int) $submission->campaign_id !== (int) $campaign->id) {
+            abort(409, 'ID permintaan sudah digunakan.');
+        }
+        if (! hash_equals($submission->payload_hash, $payloadHash)) {
+            abort(409, 'ID permintaan sudah digunakan dengan data berbeda.');
+        }
+
+        return response()->json($submission->response_json);
     }
 
     public function storeCatalog(Request $request): JsonResponse
@@ -899,6 +1151,9 @@ class ApiController extends Controller
             if ($claimed === 0) {
                 abort(409, 'Item sudah dieksekusi sebelumnya.');
             }
+
+            $alloc->handover_token = (string) Str::uuid();
+            $alloc->executed_at = now();
 
             if ($alloc->allocation_type === 'REDISTRIBUTION') {
                 $srcInv = InventoryItem::where('posko_id', $alloc->source_posko_id)

@@ -26,6 +26,8 @@ class AllocationItem extends Model
         'rationale',
         'decision',
         'decision_note',
+        'handover_token',
+        'executed_at',
     ];
 
     protected function casts(): array
@@ -41,6 +43,7 @@ class AllocationItem extends Model
             'actual_cost' => 'integer',
             'is_partial' => 'boolean',
             'is_modified' => 'boolean',
+            'executed_at' => 'datetime',
         ];
     }
 

@@ -1,21 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Input & Parsing')
-@section('page_title', 'Input Logistik & Smart Parsing')
+@section('title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Input & Parsing')
+@section('page_title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Input Logistik & Smart Parsing')
 
 @push('head')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 @endpush
 
 @section('header_actions')
-    <button type="button" id="btn-open-catalog-modal" class="btn-secondary">
-        <x-icon name="plus" class="w-4 h-4" />
-        <span>Tambah ke Katalog</span>
-    </button>
+    @if ($activeRole !== 'DONOR')
+        <button type="button" id="btn-open-catalog-modal" class="btn-secondary">
+            <x-icon name="plus" class="w-4 h-4" />
+            <span>Tambah ke Katalog</span>
+        </button>
+    @endif
 @endsection
 
 @section('content')
-    <x-role-notice :allowed="['VOLUNTEER', 'COORDINATOR']" :active-role="$activeRole" action-label="menyimpan logistik masuk atau mengubah katalog" />
+    @if ($activeRole === 'DONOR')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Input Logistik tidak tersedia untuk peran Donatur.</h2>
+            <p class="text-sm text-[#5F6E69]">Gunakan Portal Donatur, Peta Posko, atau Laporan Publik.</p>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @else
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {{-- Free-text Smart Intake --}}
@@ -57,6 +66,19 @@
 
         {{-- Structured Commit Form --}}
         <section class="lg:col-span-7 surface-card p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#C9D2CF] bg-[#F7F8F7] p-3">
+                <div class="flex min-w-0 items-start gap-2.5">
+                    <span id="intake-network-dot" class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[#9CA3AF]" aria-hidden="true"></span>
+                    <div class="min-w-0">
+                        <p id="intake-network-status" class="text-xs font-bold text-[#111816]">Memeriksa koneksi...</p>
+                        <p id="intake-queue-status" class="text-[11px] text-[#5F6E69]">Form terstruktur dapat disimpan di perangkat saat offline.</p>
+                        <p class="mt-1 text-[10px] text-[#5F6E69]">Antrean menyimpan data pada browser perangkat ini. Ekstraksi teks AI memerlukan koneksi internet.</p>
+                    </div>
+                </div>
+                <button type="button" id="btn-sync-offline-intakes" class="btn-secondary text-xs" disabled>
+                    Sinkronkan antrean
+                </button>
+            </div>
             <div>
                 <h2 class="text-base font-bold text-[#111816]">Form Konfirmasi Logistik</h2>
                 <p class="text-xs text-[#5F6E69]">Pilih mode operasi per item dengan teliti: <strong>ADD_DELTA</strong> menambah stok, <strong>SET_TOTAL</strong> menimpa total terverifikasi, <strong>SET_TARGET</strong> mengubah kebutuhan.</p>
@@ -191,13 +213,16 @@
             </form>
         </div>
     </div>
+    @endif
 @endsection
 
+@if ($activeRole !== 'DONOR')
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
         (() => {
             const catalog = @json($catalog);
+            const offlineSessionId = @json($campaign->demo_session_id);
             @php
                 $existingPoskoMap = $poskos->map(fn ($p) => [
                     'id' => $p->id,
@@ -220,13 +245,80 @@
             const miniMapEl = document.getElementById('intake-pin-map');
             const latInput = document.getElementById('new-posko-lat');
             const lngInput = document.getElementById('new-posko-lng');
+            const networkDot = document.getElementById('intake-network-dot');
+            const networkStatus = document.getElementById('intake-network-status');
+            const queueStatus = document.getElementById('intake-queue-status');
+            const syncOfflineButton = document.getElementById('btn-sync-offline-intakes');
             const DEFAULT_MAP_CENTER = [-6.0101, 106.0399];
             const DEFAULT_MAP_ZOOM = 12;
             let rowIdx = 0;
             let miniMap = null;
             let pinMarker = null;
+            let offlineSyncing = false;
 
             const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+            const refreshOfflineStatus = async () => {
+                const records = await window.SalurApp.getOfflineIntakes();
+                const sessionRecords = records.filter((record) => record.campaign_session_id === offlineSessionId);
+                const otherSessionRecords = records.length - sessionRecords.length;
+                const isOnline = navigator.onLine;
+
+                networkDot.className = `mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${isOnline ? 'bg-[#047857]' : 'bg-[#C2410C]'}`;
+                networkStatus.textContent = isOnline ? 'Online' : 'Offline — input tetap bisa disimpan';
+                queueStatus.textContent = sessionRecords.length
+                    ? `${sessionRecords.length} catatan menunggu sinkronisasi.`
+                    : otherSessionRecords
+                        ? `${otherSessionRecords} catatan dari sesi demo lain tidak akan dikirim di sini.`
+                        : 'Semua catatan sudah tersinkron.';
+                syncOfflineButton.disabled = !isOnline || sessionRecords.length === 0 || offlineSyncing;
+            };
+
+            const syncOfflineIntakes = async () => {
+                if (offlineSyncing || !navigator.onLine) {
+                    await refreshOfflineStatus();
+                    return;
+                }
+
+                const pending = (await window.SalurApp.getOfflineIntakes())
+                    .filter((record) => record.campaign_session_id === offlineSessionId)
+                    .sort((a, b) => a.queued_at.localeCompare(b.queued_at));
+                if (pending.length === 0) {
+                    await refreshOfflineStatus();
+                    return;
+                }
+
+                offlineSyncing = true;
+                let syncedCount = 0;
+                let syncError = null;
+
+                try {
+                    await refreshOfflineStatus();
+                    for (const record of pending) {
+                        try {
+                            await window.SalurApp.apiFetch('/api/intake/commit', {
+                                method: 'POST',
+                                body: JSON.stringify(record.payload),
+                            });
+                            await window.SalurApp.removeOfflineIntake(record.request_id);
+                            syncedCount++;
+                        } catch (error) {
+                            syncError = error;
+                            break;
+                        }
+                    }
+                } finally {
+                    offlineSyncing = false;
+                }
+
+                await refreshOfflineStatus();
+                if (syncedCount > 0) {
+                    window.SalurApp.showToast(`${syncedCount} catatan offline berhasil disinkronkan.`, 'success');
+                }
+                if (syncError) {
+                    window.SalurApp.showToast(`Sinkronisasi tertunda: ${syncError.message}`, 'warning');
+                }
+            };
 
             const setMiniPin = (lat, lng, center = false) => {
                 if (!miniMap || typeof L === 'undefined') return;
@@ -366,6 +458,32 @@
                 container.appendChild(div);
             };
 
+            const resetIntakeForm = () => {
+                document.getElementById('intake-commit-form').reset();
+                poskoSelect.value = '';
+                document.getElementById('new-posko-name').value = '';
+                presetEl.value = '';
+                latInput.value = '';
+                lngInput.value = '';
+                document.getElementById('raw-intake-text').value = '';
+                document.getElementById('uncertain-notes-box').classList.add('hidden');
+                document.getElementById('parser-mode-badge').classList.add('hidden');
+                container.innerHTML = '';
+                rowIdx = 0;
+                addRow();
+                syncPoskoSelection();
+            };
+
+            const queueOfflineIntake = async (payload, restoreButton) => {
+                await window.SalurApp.enqueueOfflineIntake(offlineSessionId, payload);
+                restoreButton();
+                resetIntakeForm();
+                window.SalurApp.showToast('Catatan disimpan di perangkat dan akan dikirim saat online.', 'warning');
+                refreshOfflineStatus().catch((error) => {
+                    window.SalurApp.showToast(`Catatan tersimpan, tetapi status antrean gagal diperbarui: ${error.message}`, 'error');
+                });
+            };
+
             addRow();
             document.getElementById('btn-add-row').addEventListener('click', () => addRow());
 
@@ -456,6 +574,7 @@
                 const lngVal = isNewPosko && lngInput.value !== '' ? Number(lngInput.value) : null;
 
                 const payload = {
+                    request_id: null,
                     posko_id: poskoSelect.value ? Number(poskoSelect.value) : null,
                     new_posko_name: isNewPosko ? document.getElementById('new-posko-name').value.trim() || null : null,
                     new_posko_address: isNewPosko
@@ -471,8 +590,15 @@
                     source_text: document.getElementById('raw-intake-text').value.trim() || null,
                     items,
                 };
+                let localQueueAttempted = false;
 
                 try {
+                    payload.request_id = window.SalurApp.createRequestId();
+                    if (navigator.onLine === false) {
+                        localQueueAttempted = true;
+                        await queueOfflineIntake(payload, restore);
+                        return;
+                    }
                     await window.SalurApp.apiFetch('/api/intake/commit', {
                         method: 'POST',
                         body: JSON.stringify(payload),
@@ -481,10 +607,54 @@
                     window.SalurApp.showToast('Logistik berhasil dicatat ke database.', 'success');
                     window.setTimeout(() => window.location.reload(), 700);
                 } catch (err) {
+                    if (localQueueAttempted) {
+                        window.SalurApp.showToast(`Catatan belum tersimpan offline: ${err.message}`, 'error');
+                        restore();
+                        return;
+                    }
+                    const canQueue = payload.request_id
+                        && (navigator.onLine === false || !err.status || err.status >= 500);
+                    if (canQueue) {
+                        try {
+                            await queueOfflineIntake(payload, restore);
+                            return;
+                        } catch (queueError) {
+                            window.SalurApp.showToast(`Catatan belum tersimpan offline: ${queueError.message}`, 'error');
+                            restore();
+                            return;
+                        }
+                    }
                     window.SalurApp.showToast(err.message, 'error');
                     restore();
                 }
             });
+
+            syncOfflineButton.addEventListener('click', () => {
+                syncOfflineIntakes().catch((error) => {
+                    window.SalurApp.showToast(`Antrean offline gagal dibaca: ${error.message}`, 'error');
+                });
+            });
+            window.addEventListener('online', () => {
+                syncOfflineIntakes().catch((error) => {
+                    window.SalurApp.showToast(`Sinkronisasi offline gagal: ${error.message}`, 'error');
+                });
+            });
+            window.addEventListener('offline', () => {
+                refreshOfflineStatus().catch((error) => {
+                    window.SalurApp.showToast(`Status offline gagal diperbarui: ${error.message}`, 'error');
+                });
+            });
+            refreshOfflineStatus().catch((error) => {
+                networkStatus.textContent = 'Antrean offline tidak tersedia';
+                queueStatus.textContent = error.message;
+                syncOfflineButton.disabled = true;
+                window.SalurApp.showToast(`Mode offline tidak tersedia: ${error.message}`, 'error');
+            });
+            if (navigator.onLine) {
+                syncOfflineIntakes().catch((error) => {
+                    window.SalurApp.showToast(`Sinkronisasi offline gagal: ${error.message}`, 'error');
+                });
+            }
 
             // Modal Catalog
             const modal = document.getElementById('catalog-modal');
@@ -515,3 +685,4 @@
         })();
     </script>
 @endpush
+    @endif

@@ -1,10 +1,17 @@
 @extends('layouts.app')
 
-@section('title', 'Verifikasi & Opname')
-@section('page_title', 'Verifikasi Barang Masuk & Opname Gudang')
+@section('title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Verifikasi & Opname')
+@section('page_title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Verifikasi Barang Masuk & Opname Gudang')
 
 @section('content')
-    <x-role-notice :allowed="['VOLUNTEER', 'COORDINATOR']" :active-role="$activeRole" action-label="memverifikasi barang masuk atau mengubah stok fisik" />
+    @if ($activeRole === 'DONOR')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Verifikasi operasional tidak tersedia untuk peran Donatur.</h2>
+            <p class="text-sm text-[#5F6E69]">Gunakan Portal Donatur, Peta Posko, atau Laporan Publik.</p>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @else
 
     {{-- Section 1: Incoming queue (pending_verify_qty) --}}
     <section class="surface-card overflow-hidden mb-6">
@@ -116,8 +123,10 @@
             </section>
         @endforeach
     </div>
+    @endif
 @endsection
 
+@if ($activeRole !== 'DONOR')
 @push('scripts')
     <script>
         document.querySelectorAll('[data-verify-entry]').forEach((btn) => {
@@ -220,3 +229,4 @@
         });
     </script>
 @endpush
+    @endif

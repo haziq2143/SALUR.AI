@@ -32,7 +32,9 @@
             <p class="text-sm text-[#5F6E69] max-w-md mx-auto">
                 Koordinator harus meninjau prasyarat di menu Draf Laporan dan menekan publikasi sebelum snapshot tampil di halaman publik ini.
             </p>
-            <a href="{{ route('laporan.draft') }}" class="btn-secondary">Buka Draf Laporan</a>
+            @if ($activeRole === 'COORDINATOR')
+                <a href="{{ route('laporan.draft') }}" class="btn-secondary">Buka Draf Laporan</a>
+            @endif
         </section>
     @else
         @php
