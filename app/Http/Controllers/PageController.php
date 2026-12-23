@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\AllocationItem;
-use App\Models\InventoryItem;
-use App\Models\Posko;
 use App\Services\DemoSessionService;
 use App\Services\LogisticsCalculator;
 use App\Services\MapSnapshotService;
@@ -28,10 +26,18 @@ class PageController extends Controller
         $this->calc->refreshFeasibilityAndConflicts($campaign);
 
         $planIds = $campaign->allocationPlans()->pluck('id');
-        $pendingApprovalCount = AllocationItem::whereIn('plan_id', $planIds)
-            ->whereIn('allocation_type', ['REDISTRIBUTION', 'CASH_PURCHASE'])
-            ->whereIn('decision', ['PENDING', 'STALE', 'CONFLICT'])
-            ->count();
+        $activeRole = $this->demoSession->activeRole($request);
+        $pendingApprovalCount = match ($activeRole) {
+            DemoSessionService::ROLE_COORDINATOR => AllocationItem::whereIn('plan_id', $planIds)
+                ->whereIn('allocation_type', ['REDISTRIBUTION', 'CASH_PURCHASE'])
+                ->whereIn('decision', ['PENDING', 'STALE', 'CONFLICT'])
+                ->count(),
+            DemoSessionService::ROLE_VOLUNTEER => AllocationItem::whereIn('plan_id', $planIds)
+                ->where('allocation_type', 'REDISTRIBUTION')
+                ->where('decision', 'APPROVED')
+                ->count(),
+            default => 0,
+        };
 
         $pendingVerifyCount = $campaign->donationEntries()
             ->where('type', 'GOODS')
@@ -41,7 +47,7 @@ class PageController extends Controller
 
         return [
             'campaign' => $campaign,
-            'activeRole' => $this->demoSession->activeRole($request),
+            'activeRole' => $activeRole,
             'activeNav' => $activeNav,
             'reconciliation' => $this->calc->buildReconciliation($campaign),
             'pendingApprovalCount' => $pendingApprovalCount,
@@ -123,10 +129,15 @@ class PageController extends Controller
         }
 
         $planIds = $data['campaign']->allocationPlans()->pluck('id');
-        $approvedReady = AllocationItem::whereIn('plan_id', $planIds)
+        $approvedReadyQuery = AllocationItem::whereIn('plan_id', $planIds)
             ->whereIn('allocation_type', ['REDISTRIBUTION', 'CASH_PURCHASE'])
-            ->where('decision', 'APPROVED')
-            ->count();
+            ->where('decision', 'APPROVED');
+        if ($data['activeRole'] === DemoSessionService::ROLE_VOLUNTEER) {
+            $approvedReadyQuery->where('allocation_type', 'REDISTRIBUTION');
+        }
+        $approvedReady = $data['activeRole'] === DemoSessionService::ROLE_DONOR
+            ? 0
+            : $approvedReadyQuery->count();
 
         $recentLogs = $data['campaign']->auditLogs()->latest('id')->limit(6)->get();
 
@@ -143,6 +154,7 @@ class PageController extends Controller
     public function intake(Request $request): View
     {
         $data = $this->shared($request, 'intake');
+
         return view('salur.intake', array_merge($data, [
             'poskos' => $data['campaign']->poskos()->orderBy('name')->get(),
             'catalog' => $data['campaign']->catalogItems()->orderBy('name')->get(),
@@ -152,6 +164,7 @@ class PageController extends Controller
     public function inventaris(Request $request): View
     {
         $data = $this->shared($request, 'inventaris');
+
         return view('salur.inventaris', array_merge($data, [
             'poskos' => $this->enrichedPoskos($data['campaign']),
             'catalog' => $data['campaign']->catalogItems()->orderBy('name')->get(),
@@ -166,12 +179,13 @@ class PageController extends Controller
         $safeCsvCell = static function (string|int|float|null $val): string {
             $str = (string) ($val ?? '');
             if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-                return "'" . $str;
+                return "'".$str;
             }
+
             return $str;
         };
 
-        $filename = 'salur-ai-inventaris-' . now()->timezone('Asia/Jakarta')->format('Ymd-His') . '.csv';
+        $filename = 'salur-ai-inventaris-'.now()->timezone('Asia/Jakarta')->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($poskos, $safeCsvCell) {
             $out = fopen('php://output', 'w');
@@ -195,7 +209,7 @@ class PageController extends Controller
                         $it['max_transferable'],
                         $it['est_unit_price'] ?? '',
                         $safeCsvCell($it['status']),
-                        $it['persen_ui'] === null ? '' : $it['persen_ui'] . '%',
+                        $it['persen_ui'] === null ? '' : $it['persen_ui'].'%',
                     ]);
                 }
             }

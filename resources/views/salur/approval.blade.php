@@ -1,22 +1,40 @@
 @extends('layouts.app')
 
-@section('title', 'Approval & Eksekusi')
-@section('page_title', 'HITL Approval & Eksekusi')
+@section('title', $activeRole === 'DONOR' ? 'Portal Donatur' : ($activeRole === 'VOLUNTEER' ? 'Eksekusi Redistribusi' : 'Approval & Eksekusi'))
+@section('page_title', $activeRole === 'DONOR' ? 'Portal Donatur' : ($activeRole === 'VOLUNTEER' ? 'Eksekusi Redistribusi' : 'HITL Approval & Eksekusi'))
 
 @section('header_actions')
-    <a href="{{ route('alokasi') }}" class="btn-secondary">
-        <x-icon name="cpu" class="w-4 h-4" />
-        <span>Saran AI</span>
-    </a>
-    <a href="{{ route('laporan.draft') }}" class="btn-primary">
-        <x-icon name="file-text" class="w-4 h-4" />
-        <span>Draf Laporan</span>
-    </a>
+    @if ($activeRole === 'COORDINATOR')
+        <a href="{{ route('alokasi') }}" class="btn-secondary">
+            <x-icon name="cpu" class="w-4 h-4" />
+            <span>Saran AI</span>
+        </a>
+        <a href="{{ route('laporan.draft') }}" class="btn-primary">
+            <x-icon name="file-text" class="w-4 h-4" />
+            <span>Draf Laporan</span>
+        </a>
+    @endif
 @endsection
 
 @section('content')
-    <x-role-notice :allowed="['VOLUNTEER', 'COORDINATOR']" :active-role="$activeRole" action-label="menyetujui atau mengeksekusi alokasi" />
+    @if ($activeRole === 'DONOR')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Approval operasional tidak tersedia untuk peran Donatur.</h2>
+            <p class="text-sm text-[#5F6E69]">Gunakan Portal Donatur, Peta Posko, atau Laporan Publik.</p>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @else
+    @php
+        $visibleActiveItems = $activeRole === 'VOLUNTEER'
+            ? $activeItems->filter(fn ($item) => $item->decision === 'APPROVED' && $item->allocation_type === 'REDISTRIBUTION')->values()
+            : $activeItems;
+        $visibleCompletedItems = $activeRole === 'VOLUNTEER'
+            ? $completedItems->filter(fn ($item) => $item->decision === 'EXECUTED' && $item->allocation_type === 'REDISTRIBUTION')->values()
+            : $completedItems;
+    @endphp
 
+    @if ($activeRole === 'COORDINATOR')
     {{-- Cash & Reservation Strip --}}
     <section class="surface-card p-4 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
         <div>
@@ -32,23 +50,29 @@
             <p class="text-base font-bold text-[#0F4C45] tabular-nums mt-0.5">{{ \App\Services\LogisticsCalculator::formatRupiah($reconciliation['available_cash']) }}</p>
         </div>
     </section>
+    @endif
 
     {{-- Active HITL Queue --}}
     <section class="mb-8">
         <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-bold text-[#111816]">Antrean Aktif ({{ $activeItems->count() }})</h2>
+            <h2 class="text-base font-bold text-[#111816]">{{ $activeRole === 'COORDINATOR' ? 'Antrean Aktif' : 'Redistribusi Siap Dieksekusi' }} ({{ $visibleActiveItems->count() }})</h2>
             <p class="text-xs text-[#5F6E69]">Tidak ada mutasi stok atau kas terjadi sebelum <strong>Mark as Executed</strong>.</p>
         </div>
 
-        @if ($activeItems->isEmpty())
+        @if ($visibleActiveItems->isEmpty())
             <div class="surface-card p-8 text-center text-sm text-[#5F6E69] space-y-2">
                 <x-icon name="check-circle" class="w-6 h-6 mx-auto text-[#047857]" />
-                <p class="font-semibold text-[#111816]">Seluruh item alokasi sudah selesai ditangani.</p>
-                <p class="text-xs">Lanjutkan ke Draf Laporan untuk mengunci snapshot transparansi atau jalankan analisis baru di Saran AI.</p>
+                @if ($activeRole === 'VOLUNTEER')
+                    <p class="font-semibold text-[#111816]">Belum ada redistribusi yang disetujui untuk dieksekusi.</p>
+                    <p class="text-xs">Koordinator perlu menyetujui usulan sebelum Relawan dapat menjalankan pengiriman.</p>
+                @else
+                    <p class="font-semibold text-[#111816]">Seluruh item alokasi sudah selesai ditangani.</p>
+                    <p class="text-xs">Lanjutkan ke Draf Laporan untuk mengunci snapshot transparansi atau jalankan analisis baru di Saran AI.</p>
+                @endif
             </div>
         @else
             <div class="space-y-4">
-                @foreach ($activeItems as $it)
+                @foreach ($visibleActiveItems as $it)
                     @php
                         $isRedist = $it->allocation_type === 'REDISTRIBUTION';
                         $displayQty = $it->approved_qty ?? $it->suggested_qty;
@@ -167,10 +191,12 @@
     {{-- Completed History --}}
     <section class="surface-card overflow-hidden">
         <div class="px-5 py-4 border-b border-[#E2E7E5]">
-            <h2 class="text-sm font-bold text-[#111816]">Riwayat Keputusan Selesai</h2>
+            <h2 class="text-sm font-bold text-[#111816]">{{ $activeRole === 'VOLUNTEER' ? 'Riwayat Redistribusi Selesai' : 'Riwayat Keputusan Selesai' }}</h2>
         </div>
-        @if ($completedItems->isEmpty())
-            <div class="p-6 text-xs text-[#5F6E69] text-center">Belum ada alokasi yang tereksekusi, ditolak, atau dibatalkan.</div>
+        @if ($visibleCompletedItems->isEmpty())
+            <div class="p-6 text-xs text-[#5F6E69] text-center">
+                {{ $activeRole === 'VOLUNTEER' ? 'Belum ada redistribusi yang selesai dieksekusi.' : 'Belum ada alokasi yang tereksekusi, ditolak, atau dibatalkan.' }}
+            </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs min-w-[680px]">
@@ -179,12 +205,14 @@
                             <th class="px-4 py-2.5 font-semibold">Item</th>
                             <th class="px-3 py-2.5 font-semibold">Jenis</th>
                             <th class="px-3 py-2.5 font-semibold text-right">Qty Eksekusi</th>
-                            <th class="px-3 py-2.5 font-semibold text-right">Biaya Aktual</th>
+                            @if ($activeRole === 'COORDINATOR')
+                                <th class="px-3 py-2.5 font-semibold text-right">Biaya Aktual</th>
+                            @endif
                             <th class="px-4 py-2.5 font-semibold">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#E2E7E5]">
-                        @foreach ($completedItems as $c)
+                        @foreach ($visibleCompletedItems as $c)
                             <tr>
                                 <td class="px-4 py-2.5 font-semibold text-[#111816]">
                                     {{ $c->catalogItem->name }}
@@ -192,7 +220,9 @@
                                 </td>
                                 <td class="px-3 py-2.5">{{ $c->allocation_type }}</td>
                                 <td class="px-3 py-2.5 text-right tabular-nums">{{ $c->executed_qty ?? '-' }} {{ $c->catalogItem->base_unit }}</td>
-                                <td class="px-3 py-2.5 text-right tabular-nums">{{ $c->actual_cost !== null ? \App\Services\LogisticsCalculator::formatRupiah((int) $c->actual_cost) : '-' }}</td>
+                                @if ($activeRole === 'COORDINATOR')
+                                    <td class="px-3 py-2.5 text-right tabular-nums">{{ $c->actual_cost !== null ? \App\Services\LogisticsCalculator::formatRupiah((int) $c->actual_cost) : '-' }}</td>
+                                @endif
                                 <td class="px-4 py-2.5">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <x-status-badge :status="$c->decision" />
@@ -231,6 +261,7 @@
         </div>
     </div>
 
+    @if ($activeRole === 'COORDINATOR')
     {{-- Edit & Approve Modal --}}
     <div id="edit-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
         <div class="bg-white rounded-[16px] border border-[#E2E7E5] w-full max-w-md p-5 space-y-4 shadow-[0_24px_64px_-20px_rgba(17,24,22,0.35)]">
@@ -267,6 +298,7 @@
             </form>
         </div>
     </div>
+    @endif
 
     {{-- Execute Modal --}}
     <div id="exec-modal" data-modal class="hidden fixed inset-0 z-[1300] flex items-center justify-center bg-[#111816]/45 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="exec-modal-title">
@@ -285,10 +317,12 @@
                     <label for="exec-qty" class="block text-xs font-semibold mb-1">Jumlah Aktual Tereksekusi</label>
                     <input id="exec-qty" type="number" min="1" required class="field-input tabular-nums">
                 </div>
-                <div id="exec-cost-group">
-                    <label for="exec-cost" class="block text-xs font-semibold mb-1">Biaya Aktual Belanja (Rp)</label>
-                    <input id="exec-cost" type="number" min="0" class="field-input tabular-nums">
-                </div>
+                @if ($activeRole === 'COORDINATOR')
+                    <div id="exec-cost-group">
+                        <label for="exec-cost" class="block text-xs font-semibold mb-1">Biaya Aktual Belanja (Rp)</label>
+                        <input id="exec-cost" type="number" min="0" class="field-input tabular-nums">
+                    </div>
+                @endif
                 <div>
                     <label for="exec-note" class="block text-xs font-semibold mb-1">Catatan Eksekusi (Opsional)</label>
                     <textarea id="exec-note" rows="2" class="field-input" placeholder="Nomor nota / nama pengantar"></textarea>
@@ -300,8 +334,10 @@
             </form>
         </div>
     </div>
+    @endif
 @endsection
 
+@if ($activeRole !== 'DONOR')
 @push('scripts')
     <script>
         const decide = async (id, body, btn) => {
@@ -379,40 +415,44 @@
 
         // Edit Modal
         const editModal = document.getElementById('edit-modal');
-        document.querySelectorAll('[data-open-edit]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                document.getElementById('edit-id').value = btn.dataset.openEdit;
-                document.getElementById('edit-type').value = btn.dataset.type;
-                document.getElementById('edit-item-label').textContent = `${btn.dataset.itemName} (${btn.dataset.unit})`;
-                document.getElementById('edit-qty').value = btn.dataset.qty;
-                document.getElementById('edit-price').value = btn.dataset.price || '';
-                document.getElementById('edit-override').checked = false;
-                document.getElementById('edit-note').value = '';
-                document.getElementById('edit-price-group').classList.toggle('hidden', btn.dataset.type !== 'CASH_PURCHASE');
-                document.getElementById('edit-override-group').classList.toggle('hidden', btn.dataset.type !== 'REDISTRIBUTION');
-                editModal.classList.remove('hidden');
+        if (editModal) {
+            document.querySelectorAll('[data-open-edit]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('edit-id').value = btn.dataset.openEdit;
+                    document.getElementById('edit-type').value = btn.dataset.type;
+                    document.getElementById('edit-item-label').textContent = `${btn.dataset.itemName} (${btn.dataset.unit})`;
+                    document.getElementById('edit-qty').value = btn.dataset.qty;
+                    document.getElementById('edit-price').value = btn.dataset.price || '';
+                    document.getElementById('edit-override').checked = false;
+                    document.getElementById('edit-note').value = '';
+                    document.getElementById('edit-price-group').classList.toggle('hidden', btn.dataset.type !== 'CASH_PURCHASE');
+                    document.getElementById('edit-override-group').classList.toggle('hidden', btn.dataset.type !== 'REDISTRIBUTION');
+                    editModal.classList.remove('hidden');
+                });
             });
-        });
 
-        document.getElementById('edit-approve-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const id = document.getElementById('edit-id').value;
-            const type = document.getElementById('edit-type').value;
-            const payload = {
-                action: 'APPROVE',
-                approved_qty: Number(document.getElementById('edit-qty').value),
-                decision_note: document.getElementById('edit-note').value.trim() || null,
-            };
-            if (type === 'CASH_PURCHASE') {
-                payload.approved_unit_price = Number(document.getElementById('edit-price').value);
-            } else {
-                payload.override_source_target = document.getElementById('edit-override').checked;
-            }
-            decide(id, payload);
-        });
+            document.getElementById('edit-approve-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('edit-id').value;
+                const type = document.getElementById('edit-type').value;
+                const payload = {
+                    action: 'APPROVE',
+                    approved_qty: Number(document.getElementById('edit-qty').value),
+                    decision_note: document.getElementById('edit-note').value.trim() || null,
+                };
+                if (type === 'CASH_PURCHASE') {
+                    payload.approved_unit_price = Number(document.getElementById('edit-price').value);
+                } else {
+                    payload.override_source_target = document.getElementById('edit-override').checked;
+                }
+                decide(id, payload);
+            });
+        }
 
         // Execute Modal
         const execModal = document.getElementById('exec-modal');
+        const execCostGroup = document.getElementById('exec-cost-group');
+        const execCostInput = document.getElementById('exec-cost');
         document.querySelectorAll('[data-open-exec]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.getElementById('exec-id').value = btn.dataset.openExec;
@@ -420,9 +460,9 @@
                 document.getElementById('exec-item-label').textContent = `${btn.dataset.itemName} (maks ${btn.dataset.approvedQty} ${btn.dataset.unit})`;
                 document.getElementById('exec-qty').value = btn.dataset.approvedQty;
                 document.getElementById('exec-qty').max = btn.dataset.approvedQty;
-                document.getElementById('exec-cost').value = btn.dataset.reservedCost;
+                if (execCostInput) execCostInput.value = btn.dataset.reservedCost;
                 document.getElementById('exec-note').value = '';
-                document.getElementById('exec-cost-group').classList.toggle('hidden', btn.dataset.type !== 'CASH_PURCHASE');
+                if (execCostGroup) execCostGroup.classList.toggle('hidden', btn.dataset.type !== 'CASH_PURCHASE');
                 execModal.classList.remove('hidden');
             });
         });
@@ -437,8 +477,8 @@
                 executed_qty: Number(document.getElementById('exec-qty').value),
                 decision_note: document.getElementById('exec-note').value.trim() || null,
             };
-            if (type === 'CASH_PURCHASE') {
-                payload.actual_cost = Number(document.getElementById('exec-cost').value || 0);
+            if (type === 'CASH_PURCHASE' && execCostInput) {
+                payload.actual_cost = Number(execCostInput.value || 0);
             }
             try {
                 await window.SalurApp.apiFetch(`/api/allocations/items/${id}/execute`, {
@@ -455,3 +495,4 @@
         });
     </script>
 @endpush
+    @endif

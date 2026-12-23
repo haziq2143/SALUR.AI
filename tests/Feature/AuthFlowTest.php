@@ -80,7 +80,7 @@ class AuthFlowTest extends TestCase
             'password' => 'short',
             'password_confirmation' => 'different',
         ])->assertRedirect('/register')
-          ->assertSessionHasErrors(['email', 'password']);
+            ->assertSessionHasErrors(['email', 'password']);
 
         $this->assertGuest();
     }
@@ -101,7 +101,7 @@ class AuthFlowTest extends TestCase
             'email' => 'budi@example.test',
             'password' => 'wrongpass',
         ])->assertRedirect('/login')
-          ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('email');
         $this->assertGuest();
 
         // Correct password logs in and redirects to /peta
@@ -156,6 +156,72 @@ class AuthFlowTest extends TestCase
             ->assertSee('Lainnya')
             ->assertDontSee('href="'.route('home').'"', false)
             ->assertDontSee('Dasbor Operasional');
+    }
+
+    public function test_donor_sees_public_navigation_and_no_operational_controls(): void
+    {
+        $user = User::factory()->create(['role' => 'DONOR']);
+
+        $this->actingAs($user)->withSession(['demo_role' => 'DONOR'])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Portal Donatur')
+            ->assertSee('href="'.route('portal').'"', false)
+            ->assertDontSee('href="'.route('intake').'"', false)
+            ->assertDontSee('href="'.route('alokasi').'"', false)
+            ->assertDontSee('href="'.route('approval').'"', false)
+            ->assertDontSee('href="'.route('laporan.draft').'"', false);
+
+        $this->get('/intake')
+            ->assertOk()
+            ->assertSee('Input Logistik tidak tersedia untuk peran Donatur.')
+            ->assertDontSee('id="intake-commit-form"', false)
+            ->assertDontSee('id="btn-open-catalog-modal"', false);
+
+        $this->get('/laporan/draft')
+            ->assertOk()
+            ->assertSee('Pembuatan dan publikasi draf hanya tersedia untuk Koordinator.')
+            ->assertDontSee('id="btn-generate-draft"', false)
+            ->assertDontSee('id="publish-report-form"', false);
+
+        $this->get('/approval')
+            ->assertOk()
+            ->assertSee('Approval operasional tidak tersedia untuk peran Donatur.')
+            ->assertDontSee('id="exec-modal"', false);
+    }
+
+    public function test_volunteer_sees_only_permitted_operational_navigation(): void
+    {
+        $user = User::factory()->create(['role' => 'VOLUNTEER']);
+
+        $this->actingAs($user)->withSession(['demo_role' => 'VOLUNTEER'])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertSee('href="'.route('intake').'"', false)
+            ->assertSee('href="'.route('verifikasi').'"', false)
+            ->assertSee('href="'.route('approval').'"', false)
+            ->assertDontSee('href="'.route('alokasi').'"', false)
+            ->assertDontSee('href="'.route('laporan.draft').'"', false)
+            ->assertDontSee('Jalankan Analisis AI');
+
+        $this->get('/approval')
+            ->assertOk()
+            ->assertSee('Redistribusi Siap Dieksekusi')
+            ->assertDontSee('id="exec-cost"', false)
+            ->assertDontSee('id="edit-modal"', false)
+            ->assertDontSee('Biaya Aktual', false);
+    }
+
+    public function test_coordinator_retains_cash_approval_controls(): void
+    {
+        $user = User::factory()->create(['role' => 'COORDINATOR']);
+
+        $this->actingAs($user)->withSession(['demo_role' => 'COORDINATOR'])
+            ->get('/approval')
+            ->assertOk()
+            ->assertSee('id="exec-cost"', false)
+            ->assertSee('id="edit-modal"', false)
+            ->assertSee('Antrean Aktif');
     }
 
     public function test_landing_shows_logout_control_for_authenticated_users(): void

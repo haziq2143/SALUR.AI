@@ -133,14 +133,18 @@
 
             @if ($activeRole !== 'DONOR')
                 <div class="mt-4 pt-3 border-t border-[#E2E7E5] flex flex-wrap gap-2">
-                    <a href="{{ route('intake') }}" class="btn-secondary flex-1 text-xs">
-                        <x-icon name="inbox" class="w-3.5 h-3.5" />
-                        <span>Catat Logistik</span>
-                    </a>
-                    <a id="map-ai-suggestion" href="{{ route('alokasi') }}" class="btn-primary flex-1 text-xs">
-                        <x-icon name="cpu" class="w-3.5 h-3.5" />
-                        <span>Saran AI</span>
-                    </a>
+                    @if (in_array($activeRole, ['VOLUNTEER', 'COORDINATOR'], true))
+                        <a href="{{ route('intake') }}" class="btn-secondary flex-1 text-xs">
+                            <x-icon name="inbox" class="w-3.5 h-3.5" />
+                            <span>Catat Logistik</span>
+                        </a>
+                    @endif
+                    @if ($activeRole === 'COORDINATOR')
+                        <a id="map-ai-suggestion" href="{{ route('alokasi') }}" class="btn-primary flex-1 text-xs">
+                            <x-icon name="cpu" class="w-3.5 h-3.5" />
+                            <span>Saran AI</span>
+                        </a>
+                    @endif
                 </div>
             @endif
         </aside>

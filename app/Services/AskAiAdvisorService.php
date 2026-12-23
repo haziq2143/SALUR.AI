@@ -35,7 +35,8 @@ class AskAiAdvisorService
             . "\nPERTANYAAN=" . $question;
 
         $model = config('salur.gemini.model', 'gemini-3.5-flash-lite');
-        $resp = Http::timeout((int) config('salur.gemini.timeout_seconds', 4))
+        $resp = Http::connectTimeout(5)
+            ->timeout((int) config('salur.gemini.ask_timeout_seconds', 20))
             ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => [

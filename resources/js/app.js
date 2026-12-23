@@ -274,11 +274,10 @@ window.SalurApp = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Role Switcher
     const roleSelect = document.getElementById('salur-role-switcher');
     if (roleSelect) {
-        roleSelect.addEventListener('change', async (e) => {
-            const role = e.target.value;
+        roleSelect.addEventListener('change', async (event) => {
+            const role = event.target.value;
             roleSelect.disabled = true;
             try {
                 await apiFetch('/api/demo/role', {
@@ -287,36 +286,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 showToast(`Peran demo diganti ke ${role}. Memuat ulang tampilan.`, 'success');
                 window.location.reload();
-            } catch (err) {
-                showToast(err.message, 'error');
+            } catch (error) {
+                showToast(error.message, 'error');
                 roleSelect.disabled = false;
             }
         });
     }
-
-    // Reset Demo button (uses custom confirm dialog)
-    const resetButtons = document.querySelectorAll('[data-reset-demo]');
-    resetButtons.forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            const { confirmed } = await confirmDialog({
-                title: 'Reset Data Demo?',
-                message: 'Seluruh data simulasi pada sesi browser ini akan dikembalikan ke kondisi awal PADECO 2026 (termasuk titik posko Kota Cilegon dan saldo Rp 2.000.000).',
-                confirmText: 'Ya, Reset Sekarang',
-                variant: 'danger',
-            });
-            if (!confirmed) return;
-
-            btn.disabled = true;
-            try {
-                await apiFetch('/api/demo/reset', { method: 'POST' });
-                showToast('Data demo berhasil dikembalikan ke kondisi awal.', 'success');
-                window.location.reload();
-            } catch (err) {
-                showToast(err.message, 'error');
-                btn.disabled = false;
-            }
-        });
-    });
 
     // Desktop Icon Rail Sidebar Toggle (default: slim 68px rail, expands smoothly to 248px)
     const railToggle = document.getElementById('sidebar-rail-toggle');

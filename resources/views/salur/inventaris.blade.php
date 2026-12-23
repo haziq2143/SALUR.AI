@@ -1,25 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'Inventaris Matriks')
-@section('page_title', 'Inventaris Matriks Surplus-Defisit')
+@section('title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Inventaris Matriks')
+@section('page_title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Inventaris Matriks Surplus-Defisit')
 
 @section('header_actions')
-    <a href="{{ route('inventaris.csv') }}" class="btn-secondary">
-        <x-icon name="download" class="w-4 h-4" />
-        <span>Unduh CSV</span>
-    </a>
-    <a href="{{ route('verifikasi') }}" class="btn-secondary">
-        <x-icon name="clipboard-check" class="w-4 h-4" />
-        <span>Verifikasi &amp; Opname</span>
-    </a>
-    <a href="{{ route('alokasi') }}" class="btn-primary">
-        <x-icon name="cpu" class="w-4 h-4" />
-        <span>Hitung Saran AI</span>
-    </a>
+    @if ($activeRole !== 'DONOR')
+        <a href="{{ route('inventaris.csv') }}" class="btn-secondary">
+            <x-icon name="download" class="w-4 h-4" />
+            <span>Unduh CSV</span>
+        </a>
+        <a href="{{ route('verifikasi') }}" class="btn-secondary">
+            <x-icon name="clipboard-check" class="w-4 h-4" />
+            <span>Verifikasi &amp; Opname</span>
+        </a>
+        @if ($activeRole === 'COORDINATOR')
+            <a href="{{ route('alokasi') }}" class="btn-primary">
+                <x-icon name="cpu" class="w-4 h-4" />
+                <span>Hitung Saran AI</span>
+            </a>
+        @endif
+    @endif
 @endsection
 
 @section('content')
-    <x-role-notice :allowed="['COORDINATOR']" :active-role="$activeRole" action-label="mengubah target kebutuhan atau estimasi harga satuan" />
+    @if ($activeRole === 'DONOR')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Inventaris internal tidak tersedia untuk peran Donatur.</h2>
+            <p class="text-sm text-[#5F6E69]">Kebutuhan dan surplus yang relevan untuk publik tersedia di Portal Donatur.</p>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @else
 
     <div class="space-y-6">
         @foreach ($poskos as $posko)
@@ -101,8 +112,10 @@
             </section>
         @endforeach
     </div>
+    @endif
 @endsection
 
+@if ($activeRole !== 'DONOR')
 @push('scripts')
     <script>
         document.querySelectorAll('[data-save-inv]').forEach((btn) => {
@@ -132,3 +145,4 @@
         });
     </script>
 @endpush
+    @endif

@@ -1,21 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Input & Parsing')
-@section('page_title', 'Input Logistik & Smart Parsing')
+@section('title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Input & Parsing')
+@section('page_title', $activeRole === 'DONOR' ? 'Portal Donatur' : 'Input Logistik & Smart Parsing')
 
 @push('head')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 @endpush
 
 @section('header_actions')
-    <button type="button" id="btn-open-catalog-modal" class="btn-secondary">
-        <x-icon name="plus" class="w-4 h-4" />
-        <span>Tambah ke Katalog</span>
-    </button>
+    @if ($activeRole !== 'DONOR')
+        <button type="button" id="btn-open-catalog-modal" class="btn-secondary">
+            <x-icon name="plus" class="w-4 h-4" />
+            <span>Tambah ke Katalog</span>
+        </button>
+    @endif
 @endsection
 
 @section('content')
-    <x-role-notice :allowed="['VOLUNTEER', 'COORDINATOR']" :active-role="$activeRole" action-label="menyimpan logistik masuk atau mengubah katalog" />
+    @if ($activeRole === 'DONOR')
+        <section class="surface-card p-8 text-center space-y-3">
+            <x-icon name="lock" class="w-8 h-8 mx-auto text-[#5F6E69]" />
+            <h2 class="text-base font-bold text-[#111816]">Input Logistik tidak tersedia untuk peran Donatur.</h2>
+            <p class="text-sm text-[#5F6E69]">Gunakan Portal Donatur, Peta Posko, atau Laporan Publik.</p>
+            <a href="{{ route('portal') }}" class="btn-primary">Buka Portal Donatur</a>
+        </section>
+    @else
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {{-- Free-text Smart Intake --}}
@@ -204,8 +213,10 @@
             </form>
         </div>
     </div>
+    @endif
 @endsection
 
+@if ($activeRole !== 'DONOR')
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>
@@ -674,3 +685,4 @@
         })();
     </script>
 @endpush
+    @endif
